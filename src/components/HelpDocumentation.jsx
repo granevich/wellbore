@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { BookOpen, X, FileText } from 'lucide-react';
+import { Dialog } from 'primereact/dialog';
+import { TabView, TabPanel } from 'primereact/tabview';
 
 // Import markdown files as raw text
 import wellboreGeometryMd from '../docs/01-wellbore-geometry.md?raw';
@@ -10,69 +11,33 @@ export default function HelpDocumentation({ isOpen, onClose }) {
 
   if (!isOpen) return null;
 
-  const documents = [
-    {
-      id: 'geometry',
-      title: 'Wellbore Geometry Fundamentals',
-      icon: BookOpen,
-      content: wellboreGeometryMd
-    },
-    {
-      id: 'calculations',
-      title: 'Volume Calculations',
-      icon: FileText,
-      content: calculationsMd
-    }
-  ];
-
-  const activeDocument = documents.find(d => d.id === activeDoc);
-
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-xl shadow-2xl max-w-6xl w-full max-h-[90vh] flex flex-col">
-        {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-slate-200">
-          <div className="flex items-center space-x-3">
-            <BookOpen className="w-6 h-6 text-vida-primary" />
-            <h2 className="text-2xl font-bold text-slate-900">Documentation</h2>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-2 hover:bg-slate-100 rounded-lg transition-colors"
-          >
-            <X className="w-6 h-6 text-slate-600" />
-          </button>
+    <Dialog
+      visible={isOpen}
+      onHide={onClose}
+      header={
+        <div className="flex items-center gap-2">
+          <i className="pi pi-book text-vida-primary"></i>
+          <span>Documentation</span>
         </div>
-
-        {/* Document Tabs */}
-        <div className="flex border-b border-slate-200 bg-slate-50">
-          {documents.map((doc) => {
-            const Icon = doc.icon;
-            return (
-              <button
-                key={doc.id}
-                onClick={() => setActiveDoc(doc.id)}
-                className={`flex items-center space-x-2 px-6 py-4 border-b-2 transition-colors ${
-                  activeDoc === doc.id
-                    ? 'border-vida-primary text-vida-gray-900 bg-white font-semibold'
-                    : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-                }`}
-              >
-                <Icon className="w-5 h-5" />
-                <span>{doc.title}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Content Area */}
-        <div className="flex-1 overflow-y-auto p-8 bg-white">
+      }
+      style={{ width: '90vw', maxWidth: '1200px' }}
+      maximizable
+      modal
+    >
+      <TabView activeIndex={activeDoc === 'geometry' ? 0 : 1} onTabChange={(e) => setActiveDoc(e.index === 0 ? 'geometry' : 'calculations')}>
+        <TabPanel header="Wellbore Geometry Fundamentals" leftIcon="pi pi-book mr-2">
           <div className="max-w-4xl mx-auto">
-            <MarkdownRenderer content={activeDocument?.content || ''} />
+            <MarkdownRenderer content={wellboreGeometryMd} />
           </div>
-        </div>
-      </div>
-    </div>
+        </TabPanel>
+        <TabPanel header="Volume Calculations" leftIcon="pi pi-file mr-2">
+          <div className="max-w-4xl mx-auto">
+            <MarkdownRenderer content={calculationsMd} />
+          </div>
+        </TabPanel>
+      </TabView>
+    </Dialog>
   );
 }
 

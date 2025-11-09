@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
-import { Upload, Download, Calculator, BarChart3, HelpCircle } from 'lucide-react';
+import React, { useState, useRef } from 'react';
+import { Calculator } from 'lucide-react';
+import { Button } from 'primereact/button';
+import { Card } from 'primereact/card';
+import { Message } from 'primereact/message';
+import { Panel } from 'primereact/panel';
 import { calculateCirculatedVolume, formatNumber } from '../utils/calculations';
-import VolumeChart from './VolumeChart';
-import DepthProfile from './DepthProfile';
 import ResultsTable from './ResultsTable';
 import StepByStepCalculation from './StepByStepCalculation';
 import WellboreSchematic from './WellboreSchematic';
@@ -13,6 +15,7 @@ export default function WellboreCalculator() {
   const [results, setResults] = useState(null);
   const [error, setError] = useState(null);
   const [showHelp, setShowHelp] = useState(false);
+  const fileInputRef = useRef(null);
 
   const handleFileUpload = (event) => {
     const file = event.target.files[0];
@@ -80,23 +83,21 @@ export default function WellboreCalculator() {
               </div>
             </div>
             
-            <div className="flex items-center space-x-2">
-              <button
+            <div className="flex items-center gap-2">
+              <Button 
+                label="Help" 
+                icon="pi pi-question-circle" 
                 onClick={() => setShowHelp(true)}
-                className="flex items-center space-x-2 px-4 py-2 bg-vida-gray-700 text-white rounded-lg hover:bg-vida-gray-800 transition-colors shadow-sm"
-              >
-                <HelpCircle className="w-4 h-4" />
-                <span>Help</span>
-              </button>
+                className="p-button-secondary"
+              />
               
               {results && (
-                <button
+                <Button 
+                  label="Export Results" 
+                  icon="pi pi-download" 
                   onClick={handleExportResults}
-                  className="flex items-center space-x-2 px-4 py-2 bg-vida-chart-green text-white rounded-lg hover:bg-green-700 transition-colors shadow-sm"
-                >
-                  <Download className="w-4 h-4" />
-                  <span>Export Results</span>
-                </button>
+                  className="p-button-success"
+                />
               )}
             </div>
           </div>
@@ -104,78 +105,275 @@ export default function WellboreCalculator() {
       </header>
 
       {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {/* Upload Section */}
         {!geometryData && (
-          <div className="bg-white rounded-xl shadow-lg p-12 text-center">
-            <Upload className="w-16 h-16 text-vida-primary mx-auto mb-4" />
-            <h2 className="text-xl font-semibold text-vida-gray-900 mb-2">
-              Upload Geometry Data
-            </h2>
-            <p className="text-vida-gray-600 mb-6">
-              Upload a JSON file containing wellbore geometry segments
-            </p>
-            
-            <div className="flex items-center justify-center space-x-4">
-              <label className="inline-flex items-center px-6 py-3 bg-vida-primary text-white rounded-lg hover:bg-vida-primary-dark cursor-pointer transition-colors shadow-md font-semibold">
-                <Upload className="w-5 h-5 mr-2" />
-                <span>Choose File</span>
+          <Card className="text-center">
+            <div className="flex flex-col items-center">
+              <i className="pi pi-upload text-6xl text-vida-primary mb-4"></i>
+              <h2 className="text-xl font-semibold text-vida-gray-900 mb-2">
+                Upload Geometry Data
+              </h2>
+              <p className="text-vida-gray-600 mb-6">
+                Upload a JSON file containing wellbore geometry segments
+              </p>
+              
+              <div className="flex items-center justify-center gap-4">
+                <Button 
+                  label="Choose File" 
+                  icon="pi pi-upload" 
+                  onClick={() => fileInputRef.current?.click()}
+                  className="p-button-lg"
+                />
                 <input
+                  ref={fileInputRef}
                   type="file"
                   accept=".json"
                   onChange={handleFileUpload}
                   className="hidden"
                 />
-              </label>
+                
+                <Button 
+                  label="View Documentation" 
+                  icon="pi pi-book" 
+                  onClick={() => setShowHelp(true)}
+                  className="p-button-secondary p-button-lg"
+                />
+              </div>
               
-              <button
-                onClick={() => setShowHelp(true)}
-                className="inline-flex items-center px-6 py-3 bg-vida-gray-200 text-vida-gray-700 rounded-lg hover:bg-vida-gray-300 transition-colors"
-              >
-                <HelpCircle className="w-5 h-5 mr-2" />
-                <span>View Documentation</span>
-              </button>
-            </div>
-            
-            {error && (
-              <div className="mt-6 p-4 bg-red-50 border border-red-200 rounded-lg">
-                <p className="text-red-800 text-sm">{error}</p>
+              {error && (
+                <Message severity="error" text={error} className="mt-6 w-full" />
+              )}
+              
+              <div className="mt-8 text-left w-full max-w-4xl">
+                <h3 className="font-semibold text-vida-gray-900 mb-3">What you'll get:</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm text-vida-gray-700 mb-6">
+                  <div className="flex items-start gap-2">
+                    <i className="pi pi-check-circle text-vida-primary"></i>
+                    <span>Automatic volume calculations</span>
+                  </div>
+                  <div className="flex items-start gap-2">
+                    <i className="pi pi-check-circle text-vida-primary"></i>
+                    <span>Step-by-step walkthrough</span>
+                  </div>
+                  <div className="flex items-start gap-2">
+                    <i className="pi pi-check-circle text-vida-primary"></i>
+                    <span>Interactive wellbore schematic</span>
+                  </div>
+                  <div className="flex items-start gap-2">
+                    <i className="pi pi-check-circle text-vida-primary"></i>
+                    <span>Detailed results tables</span>
+                  </div>
+                </div>
+
+                {/* SQL Data Extractor */}
+                <Panel 
+                  header="Database Data Extractor" 
+                  toggleable 
+                  collapsed
+                  className="mt-4"
+                  icons={<i className="pi pi-database text-vida-primary"></i>}
+                >
+                  <div className="text-sm text-vida-gray-700 mb-3">
+                    <p className="mb-2">Use this SQL script to extract wellbore geometry data from your VIDA database:</p>
+                    <div className="flex items-center gap-2 text-xs text-vida-gray-600 bg-vida-gray-50 p-2 rounded">
+                      <i className="pi pi-info-circle"></i>
+                      <span>Replace the JobId GUID with your target job ID</span>
+                    </div>
+                  </div>
+                  <div className="relative">
+                    <Button
+                      icon="pi pi-copy"
+                      label="Copy SQL"
+                      className="absolute top-2 right-2 p-button-sm p-button-secondary"
+                      onClick={() => {
+                        const sql = document.getElementById('sql-script').textContent;
+                        navigator.clipboard.writeText(sql);
+                      }}
+                    />
+                    <pre id="sql-script" className="bg-vida-gray-900 text-vida-gray-50 p-4 rounded-lg overflow-x-auto text-xs font-mono" style={{maxHeight: '400px'}}>
+{`-- Get all wellbore geometry data structured by Job ID with ShoeTrackLength and RatholeLength
+DECLARE @JobIds TABLE (JobId UNIQUEIDENTIFIER);
+
+INSERT INTO @JobIds VALUES
+    ('BF5C8AE9-86FC-4BA6-9816-28F1F9BBC1C7')
+
+-- Unified geometry query with ShoeTrackLength and RatholeLength
+SELECT
+    j.Id,
+    j.JobCode,
+    j.JobName,
+    j.WellNumber,
+    j.RatholeLength,
+    ps.ShoeTrackLength,
+    ps.ShoeTrackVolume,
+    'InnerGeometry' AS GeometryType,
+    ct.Name AS ComponentType,
+    ig.InnerGeometryId AS GeometryId,
+    ig.TopMeasuredDepth,
+    ig.TopMeasuredDepthUnit,
+    ig.BottomMeasuredDepth,
+    ig.BottomMeasuredDepthUnit,
+    ig.Grade,
+    ig.InnerDiameter,
+    ig.InnerDiameterUnit,
+    ig.OuterDiameter,
+    ig.OuterDiameterUnit,
+    ig.Length,
+    ig.LengthUnit,
+    ig.Weight,
+    ig.WeightUnit,
+    ig.AverageJointLength,
+    ig.AverageJointLengthUnit,
+    ig.CouplingLength,
+    ig.CouplingLengthUnit,
+    ig.CouplingOuterDiameter,
+    ig.CouplingOuterDiameterUnit,
+    ig.PoissonsRatio,
+    ig.PoissonsRatioUnit,
+    ig.YoungsModulus,
+    ig.YoungsModulusUnit,
+    ig.ContactFrictionFactor,
+    ig.ContactFrictionFactorUnit,
+    ig.SpecificHeat,
+    ig.SpecificHeatUnit,
+    ig.ThermalConductivity,
+    ig.ThermalConductivityUnit,
+    ig.ThermalExpansion,
+    ig.ThermalExpansionUnit,
+    NULL AS AnnularExcess,
+    NULL AS AnnularExcessUnit
+FROM [dbo].[InnerGeometry] ig
+INNER JOIN @JobIds jids ON ig.JobId = jids.JobId
+INNER JOIN [dbo].[Job] j ON ig.JobId = j.Id
+LEFT JOIN [dbo].[PumpSchedule] ps ON j.Id = ps.JobId
+INNER JOIN [dbo].[ComponentType] ct ON ig.ComponentTypeId = ct.ComponentTypeId
+
+UNION ALL
+
+SELECT
+    j.Id,
+    j.JobCode,
+    j.JobName,
+    j.WellNumber,
+    j.RatholeLength,
+    ps.ShoeTrackLength,
+    ps.ShoeTrackVolume,
+    'InnerStringGeometry' AS GeometryType,
+    ct.Name AS ComponentType,
+    isg.InnerStringGeometryId AS GeometryId,
+    isg.TopMeasuredDepth,
+    isg.TopMeasuredDepthUnit,
+    isg.BottomMeasuredDepth,
+    isg.BottomMeasuredDepthUnit,
+    isg.Grade,
+    isg.InnerDiameter,
+    isg.InnerDiameterUnit,
+    isg.OuterDiameter,
+    isg.OuterDiameterUnit,
+    isg.Length,
+    isg.LengthUnit,
+    isg.Weight,
+    isg.WeightUnit,
+    isg.AverageJointLength,
+    isg.AverageJointLengthUnit,
+    isg.CouplingLength,
+    isg.CouplingLengthUnit,
+    isg.CouplingOuterDiameter,
+    isg.CouplingOuterDiameterUnit,
+    isg.PoissonsRatio,
+    isg.PoissonsRatioUnit,
+    isg.YoungsModulus,
+    isg.YoungsModulusUnit,
+    isg.ContactFrictionFactor,
+    isg.ContactFrictionFactorUnit,
+    isg.SpecificHeat,
+    isg.SpecificHeatUnit,
+    isg.ThermalConductivity,
+    isg.ThermalConductivityUnit,
+    isg.ThermalExpansion,
+    isg.ThermalExpansionUnit,
+    NULL AS AnnularExcess,
+    NULL AS AnnularExcessUnit
+FROM [dbo].[InnerStringGeometry] isg
+INNER JOIN @JobIds jids ON isg.JobId = jids.JobId
+INNER JOIN [dbo].[Job] j ON isg.JobId = j.Id
+LEFT JOIN [dbo].[PumpSchedule] ps ON j.Id = ps.JobId
+INNER JOIN [dbo].[ComponentType] ct ON isg.ComponentTypeId = ct.ComponentTypeId
+
+UNION ALL
+
+SELECT
+    j.Id,
+    j.JobCode,
+    j.JobName,
+    j.WellNumber,
+    j.RatholeLength,
+    ps.ShoeTrackLength,
+    ps.ShoeTrackVolume,
+    'OuterGeometry' AS GeometryType,
+    ct.Name AS ComponentType,
+    og.OuterGeometryId AS GeometryId,
+    og.TopMeasuredDepth,
+    og.TopMeasuredDepthUnit,
+    og.BottomMeasuredDepth,
+    og.BottomMeasuredDepthUnit,
+    NULL AS Grade,
+    og.InnerDiameter,
+    og.InnerDiameterUnit,
+    og.OuterDiameter,
+    og.OuterDiameterUnit,
+    og.Length,
+    og.LengthUnit,
+    NULL AS Weight,
+    NULL AS WeightUnit,
+    NULL AS AverageJointLength,
+    NULL AS AverageJointLengthUnit,
+    NULL AS CouplingLength,
+    NULL AS CouplingLengthUnit,
+    NULL AS CouplingOuterDiameter,
+    NULL AS CouplingOuterDiameterUnit,
+    NULL AS PoissonsRatio,
+    NULL AS PoissonsRatioUnit,
+    NULL AS YoungsModulus,
+    NULL AS YoungsModulusUnit,
+    og.ContactFrictionFactor,
+    og.ContactFrictionFactorUnit,
+    NULL AS SpecificHeat,
+    NULL AS SpecificHeatUnit,
+    NULL AS ThermalConductivity,
+    NULL AS ThermalConductivityUnit,
+    NULL AS ThermalExpansion,
+    NULL AS ThermalExpansionUnit,
+    og.AnnularExcess,
+    og.AnnularExcessUnit
+FROM [dbo].[OuterGeometry] og
+INNER JOIN @JobIds jids ON og.JobId = jids.JobId
+INNER JOIN [dbo].[Job] j ON og.JobId = j.Id
+LEFT JOIN [dbo].[PumpSchedule] ps ON j.Id = ps.JobId
+INNER JOIN [dbo].[ComponentType] ct ON og.ComponentTypeId = ct.ComponentTypeId
+
+ORDER BY Id, TopMeasuredDepth, GeometryType;`}
+                    </pre>
+                  </div>
+                  <div className="mt-3 text-xs text-vida-gray-600">
+                    <p><strong>Note:</strong> Export the query results to JSON format and upload above.</p>
+                  </div>
+                </Panel>
               </div>
-            )}
-            
-            <div className="mt-8 text-left max-w-2xl mx-auto">
-              <h3 className="font-semibold text-vida-gray-900 mb-3">What you'll get:</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm text-vida-gray-700">
-                <div className="flex items-start space-x-2">
-                  <span className="text-vida-primary font-bold">✓</span>
-                  <span>Automatic volume calculations</span>
-                </div>
-                <div className="flex items-start space-x-2">
-                  <span className="text-vida-primary font-bold">✓</span>
-                  <span>Step-by-step walkthrough</span>
-                </div>
-                <div className="flex items-start space-x-2">
-                  <span className="text-vida-primary font-bold">✓</span>
-                  <span>Interactive wellbore schematic</span>
-                </div>
-                <div className="flex items-start space-x-2">
-                  <span className="text-vida-primary font-bold">✓</span>
-                  <span>Visual charts and tables</span>
-                </div>
-              </div>
             </div>
-          </div>
+          </Card>
         )}
 
         {/* Results Section */}
         {results && (
-          <div className="space-y-6">
+          <div className="space-y-4">
             {/* Job Info Card */}
-            <div className="bg-white rounded-xl shadow-lg p-6">
-              <h2 className="text-lg font-semibold text-vida-gray-900 mb-4 flex items-center">
-                <span className="w-1 h-6 bg-vida-primary mr-3 rounded"></span>
-                Job Information
-              </h2>
+            <Card className="vida-border-accent">
+              <div className="flex items-center mb-4">
+                <i className="pi pi-info-circle text-vida-primary text-xl mr-2"></i>
+                <h2 className="text-lg font-semibold text-vida-gray-900">Job Information</h2>
+              </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
                   <p className="text-sm text-vida-gray-600 uppercase tracking-wide">Job Code</p>
@@ -190,56 +388,50 @@ export default function WellboreCalculator() {
                   <p className="text-lg font-semibold text-vida-gray-900">{results.jobInfo.wellNumber}</p>
                 </div>
               </div>
-            </div>
+            </Card>
 
             {/* Summary Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="bg-gradient-to-br from-vida-chart-blue to-blue-700 rounded-xl shadow-lg p-6 text-white border-l-4 border-blue-300">
-                <p className="text-blue-100 text-xs font-semibold uppercase tracking-wide mb-2">Total Inner Volume</p>
-                <p className="text-4xl font-bold">{formatNumber(results.totalInnerVolume, 1)} <span className="text-xl">bbl</span></p>
-                <p className="text-blue-100 text-sm mt-2">{formatNumber(results.innerPercentage, 1)}% of total</p>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="bg-gradient-to-br from-vida-chart-blue to-blue-700 rounded-lg shadow-md p-4 text-white border-l-4 border-blue-300">
+                <p className="text-blue-100 text-xs font-semibold uppercase tracking-wide mb-1">Total Inner Volume</p>
+                <p className="text-3xl font-bold">{formatNumber(results.totalInnerVolume, 1)} <span className="text-lg">bbl</span></p>
+                <p className="text-blue-100 text-xs mt-1">{formatNumber(results.innerPercentage, 1)}% of total</p>
               </div>
               
-              <div className="bg-gradient-to-br from-vida-chart-green to-green-700 rounded-xl shadow-lg p-6 text-white border-l-4 border-green-300">
-                <p className="text-green-100 text-xs font-semibold uppercase tracking-wide mb-2">Total Outer Volume</p>
-                <p className="text-4xl font-bold">{formatNumber(results.totalOuterVolume, 1)} <span className="text-xl">bbl</span></p>
-                <p className="text-green-100 text-sm mt-2">{formatNumber(results.outerPercentage, 1)}% of total</p>
+              <div className="bg-gradient-to-br from-vida-chart-green to-green-700 rounded-lg shadow-md p-4 text-white border-l-4 border-green-300">
+                <p className="text-green-100 text-xs font-semibold uppercase tracking-wide mb-1">Total Outer Volume</p>
+                <p className="text-3xl font-bold">{formatNumber(results.totalOuterVolume, 1)} <span className="text-lg">bbl</span></p>
+                <p className="text-green-100 text-xs mt-1">{formatNumber(results.outerPercentage, 1)}% of total</p>
               </div>
               
-              <div className="bg-gradient-to-br from-vida-primary to-vida-primary-dark rounded-xl shadow-lg p-6 text-white border-l-4 border-red-300">
-                <p className="text-red-100 text-xs font-semibold uppercase tracking-wide mb-2">Total Circulated Volume</p>
-                <p className="text-4xl font-bold">{formatNumber(results.totalCirculatedVolume, 1)} <span className="text-xl">bbl</span></p>
-                <p className="text-red-100 text-sm mt-2">Inner + Outer</p>
+              <div className="bg-gradient-to-br from-vida-primary to-vida-primary-dark rounded-lg shadow-md p-4 text-white border-l-4 border-red-300">
+                <p className="text-red-100 text-xs font-semibold uppercase tracking-wide mb-1">Total Circulated Volume</p>
+                <p className="text-3xl font-bold">{formatNumber(results.totalCirculatedVolume, 1)} <span className="text-lg">bbl</span></p>
+                <p className="text-red-100 text-xs mt-1">Inner + Outer</p>
               </div>
             </div>
-
-            {/* Step-by-Step Calculation */}
-            <StepByStepCalculation results={results} />
 
             {/* Wellbore Schematic */}
             <WellboreSchematic results={results} />
 
-            {/* Charts */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <VolumeChart results={results} />
-              <DepthProfile results={results} />
-            </div>
-
             {/* Detailed Results Tables */}
             <ResultsTable results={results} />
 
+            {/* Step-by-Step Calculation */}
+            <StepByStepCalculation results={results} />
+
             {/* Reset Button */}
             <div className="flex justify-center">
-              <button
+              <Button 
+                label="Upload New File" 
+                icon="pi pi-refresh" 
                 onClick={() => {
                   setGeometryData(null);
                   setResults(null);
                   setError(null);
                 }}
-                className="px-6 py-3 bg-vida-gray-700 text-white rounded-lg hover:bg-vida-gray-800 transition-colors shadow-md font-semibold"
-              >
-                Upload New File
-              </button>
+                className="p-button-secondary p-button-lg"
+              />
             </div>
           </div>
         )}

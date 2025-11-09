@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
-import { ChevronRight, ChevronLeft, Play, RotateCcw, CheckCircle } from 'lucide-react';
+import { CheckCircle } from 'lucide-react';
+import { Button } from 'primereact/button';
+import { ProgressBar } from 'primereact/progressbar';
+import { Card } from 'primereact/card';
 import { formatNumber } from '../utils/calculations';
 
 export default function StepByStepCalculation({ results }) {
@@ -168,28 +171,22 @@ export default function StepByStepCalculation({ results }) {
   }, [autoPlay, currentStep]);
 
   return (
-    <div className="bg-white rounded-xl shadow-lg p-6">
+    <Card>
       <div className="flex items-center justify-between mb-6">
         <h3 className="text-xl font-bold text-slate-900">Step-by-Step Calculation</h3>
-        <div className="flex items-center space-x-2">
-          <button
+        <div className="flex items-center gap-2">
+          <Button
+            label={autoPlay ? 'Pause' : 'Auto Play'}
+            icon="pi pi-play"
             onClick={() => setAutoPlay(!autoPlay)}
-            className={`flex items-center space-x-2 px-4 py-2 rounded-lg transition-colors ${
-              autoPlay 
-                ? 'bg-vida-chart-orange text-white hover:bg-orange-700' 
-                : 'bg-vida-primary text-white hover:bg-vida-primary-dark'
-            }`}
-          >
-            <Play className="w-4 h-4" />
-            <span>{autoPlay ? 'Pause' : 'Auto Play'}</span>
-          </button>
-          <button
+            className={autoPlay ? 'p-button-warning' : ''}
+          />
+          <Button
+            icon="pi pi-refresh"
             onClick={reset}
-            className="p-2 bg-slate-200 text-slate-700 rounded-lg hover:bg-slate-300 transition-colors"
-            title="Reset"
-          >
-            <RotateCcw className="w-4 h-4" />
-          </button>
+            className="p-button-secondary"
+            tooltip="Reset"
+          />
         </div>
       </div>
 
@@ -203,12 +200,10 @@ export default function StepByStepCalculation({ results }) {
             {Math.round(((currentStep + 1) / steps.length) * 100)}% Complete
           </span>
         </div>
-        <div className="w-full bg-vida-gray-200 rounded-full h-2">
-          <div
-            className="bg-vida-primary h-2 rounded-full transition-all duration-300"
-            style={{ width: `${((currentStep + 1) / steps.length) * 100}%` }}
-          />
-        </div>
+        <ProgressBar 
+          value={((currentStep + 1) / steps.length) * 100} 
+          showValue={false}
+        />
       </div>
 
       {/* Step Content */}
@@ -369,36 +364,26 @@ export default function StepByStepCalculation({ results }) {
 
       {/* Navigation */}
       <div className="flex items-center justify-between mt-6 pt-6 border-t border-slate-200">
-        <button
+        <Button
+          label="Previous"
+          icon="pi pi-chevron-left"
           onClick={prevStep}
           disabled={currentStep === 0}
-          className={`flex items-center space-x-2 px-4 py-2 rounded-lg transition-colors ${
-            currentStep === 0
-              ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
-              : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
-          }`}
-        >
-          <ChevronLeft className="w-4 h-4" />
-          <span>Previous</span>
-        </button>
+          className="p-button-secondary"
+        />
 
         <div className="text-sm text-slate-600">
           {currentStep === steps.length - 1 ? 'Calculation Complete!' : 'Continue to next step'}
         </div>
 
-        <button
+        <Button
+          label="Next"
+          icon="pi pi-chevron-right"
+          iconPos="right"
           onClick={nextStep}
           disabled={currentStep === steps.length - 1}
-          className={`flex items-center space-x-2 px-4 py-2 rounded-lg transition-colors ${
-            currentStep === steps.length - 1
-              ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
-              : 'bg-vida-primary text-white hover:bg-vida-primary-dark'
-          }`}
-        >
-          <span>Next</span>
-          <ChevronRight className="w-4 h-4" />
-        </button>
+        />
       </div>
-    </div>
+    </Card>
   );
 }
