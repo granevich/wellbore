@@ -17,22 +17,57 @@ export default function WellboreCalculator() {
   const [showHelp, setShowHelp] = useState(false);
   const fileInputRef = useRef(null);
 
+  const parseCSV = (csvText) => {
+    const lines = csvText.trim().split('\n');
+    const headers = lines[0].split(',').map(h => h.trim());
+    
+    const data = [];
+    for (let i = 1; i < lines.length; i++) {
+      const values = lines[i].split(',');
+      const row = {};
+      headers.forEach((header, index) => {
+        let value = values[index]?.trim();
+        // Try to parse as number if possible
+        if (value && !isNaN(value)) {
+          value = parseFloat(value);
+        }
+        row[header] = value;
+      });
+      data.push(row);
+    }
+    return data;
+  };
+
   const handleFileUpload = (event) => {
     const file = event.target.files[0];
     if (!file) return;
 
+    const fileExtension = file.name.split('.').pop().toLowerCase();
     const reader = new FileReader();
+    
     reader.onload = (e) => {
       try {
-        const json = JSON.parse(e.target.result);
-        setGeometryData(json);
+        let parsedData;
+        
+        if (fileExtension === 'csv') {
+          // Parse CSV
+          const csvData = parseCSV(e.target.result);
+          parsedData = csvData;
+        } else if (fileExtension === 'json') {
+          // Parse JSON
+          parsedData = JSON.parse(e.target.result);
+        } else {
+          throw new Error('Unsupported file format. Please upload JSON or CSV.');
+        }
+        
+        setGeometryData(parsedData);
         setError(null);
         
         // Calculate volumes
-        const calculationResults = calculateCirculatedVolume(json);
+        const calculationResults = calculateCirculatedVolume(parsedData);
         setResults(calculationResults);
       } catch (err) {
-        setError('Invalid JSON file: ' + err.message);
+        setError(`Invalid ${fileExtension.toUpperCase()} file: ${err.message}`);
         setGeometryData(null);
         setResults(null);
       }
@@ -115,7 +150,7 @@ export default function WellboreCalculator() {
                 Upload Geometry Data
               </h2>
               <p className="text-vida-gray-600 mb-6">
-                Upload a JSON file containing wellbore geometry segments
+                Upload a JSON or CSV file containing wellbore geometry segments
               </p>
               
               <div className="flex items-center justify-center gap-4">
@@ -128,7 +163,7 @@ export default function WellboreCalculator() {
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept=".json"
+                  accept=".json,.csv"
                   onChange={handleFileUpload}
                   className="hidden"
                 />
@@ -357,7 +392,7 @@ ORDER BY Id, TopMeasuredDepth, GeometryType;`}
                     </pre>
                   </div>
                   <div className="mt-3 text-xs text-vida-gray-600">
-                    <p><strong>Note:</strong> Export the query results to JSON format and upload above.</p>
+                    <p><strong>Note:</strong> Export the query results to JSON or CSV format and upload above.</p>
                   </div>
                 </Panel>
               </div>
