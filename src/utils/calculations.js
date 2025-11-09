@@ -1,0 +1,223 @@
+/**
+ * Wellbore Geometry Volume Calculations
+ * Based on production formulas from VIDA cementing operations
+ */
+
+const CAPACITY_CONSTANT = 1029.4;
+
+/**
+ * Calculate pipe capacity in bbl/ft
+ * @param {number} innerDiameter - ID in inches
+ * @returns {number} Capacity in bbl/ft
+ */
+export function calculatePipeCapacity(innerDiameter) {
+  return (innerDiameter ** 2) / CAPACITY_CONSTANT;
+}
+
+/**
+ * Calculate annular capacity in bbl/ft
+ * @param {number} outerDiameter - Outer diameter in inches
+ * @param {number} innerDiameter - Inner diameter in inches
+ * @returns {number} Capacity in bbl/ft
+ */
+export function calculateAnnularCapacity(outerDiameter, innerDiameter) {
+  return (outerDiameter ** 2 - innerDiameter ** 2) / CAPACITY_CONSTANT;
+}
+
+/**
+ * Calculate inner geometry volume for a pipe segment
+ * @param {object} segment - Inner geometry segment
+ * @returns {object} Volume calculation details
+ */
+export function calculateInnerVolume(segment) {
+  const capacity = calculatePipeCapacity(segment.InnerDiameter);
+  
+  let length = segment.Length;
+  let shoeTrackVolume = 0;
+  
+  // Handle shoe track if present (casing only)
+  if (segment.ComponentType === "Casing") {
+    if (segment.ShoeTrackLength) {
+      length = segment.Length - segment.ShoeTrackLength;
+    }
+    
+    if (segment.ShoeTrackVolume) {
+      shoeTrackVolume = segment.ShoeTrackVolume;
+    } else if (segment.ShoeTrackLength) {
+      shoeTrackVolume = capacity * segment.ShoeTrackLength;
+    }
+  }
+  
+  const pipeVolume = capacity * length;
+  const totalVolume = pipeVolume + shoeTrackVolume;
+  
+  return {
+    segmentId: segment.GeometryId,
+    componentType: segment.ComponentType,
+    capacity,
+    length,
+    pipeVolume,
+    shoeTrackVolume,
+    totalVolume,
+    topDepth: segment.TopMeasuredDepth,
+    bottomDepth: segment.BottomMeasuredDepth,
+    innerDiameter: segment.InnerDiameter,
+    outerDiameter: segment.OuterDiameter
+  };
+}
+
+/**
+ * Find overlapping inner segment for an outer segment
+ * @param {array} innerSegments - Array of inner segments
+ * @param {object} outerSegment - Outer segment to match
+ * @returns {object} Matching inner segment
+ */
+function findOverlappingInnerSegment(innerSegments, outerSegment) {
+  // Find inner segment that covers the top of the outer segment
+  for (const inner of innerSegments) {
+    if (inner.TopMeasuredDepth <= outerSegment.TopMeasuredDepth &&
+        inner.BottomMeasuredDepth >= outerSegment.TopMeasuredDepth) {
+      return inner;
+    }
+  }
+  return innerSegments[innerSegments.length - 1]; // Fallback to last segment
+}
+
+/**
+ * Calculate outer geometry volume for annulus in casing
+ * @param {object} segment - Outer geometry segment (casing)
+ * @param {number} currentPipeOD - Current pipe outer diameter
+ * @returns {object} Volume calculation details
+ */
+export function calculateAnnulusInCasing(segment, currentPipeOD) {
+  const prevCasingID = segment.InnerDiameter;
+  const capacity = calculateAnnularCapacity(prevCasingID, currentPipeOD);
+  const volume = capacity * segment.Length;
+  
+  return {
+    segmentId: segment.GeometryId,
+    componentType: segment.ComponentType,
+    capacity,
+    length: segment.Length,
+    volume,
+    topDepth: segment.TopMeasuredDepth,
+    bottomDepth: segment.BottomMeasuredDepth,
+    prevCasingID,
+    currentPipeOD
+  };
+}
+
+/**
+ * Calculate outer geometry volume for annulus in open hole
+ * @param {object} segment - Outer geometry segment (open hole)
+ * @param {number} currentPipeOD - Current pipe outer diameter
+ * @returns {object} Volume calculation details
+ */
+export function calculateAnnulusInOpenHole(segment, currentPipeOD) {
+  const holeDiameter = segment.InnerDiameter;
+  const baseCapacity = calculateAnnularCapacity(holeDiameter, currentPipeOD);
+  
+  // Apply excess factor if present
+  let excessFactor = 1.0;
+  if (segment.AnnularExcess != null) {
+    excessFactor = 1.0 + (segment.AnnularExcess / 100.0);
+  }
+  
+  const effectiveCapacity = baseCapacity * excessFactor;
+  
+  // Adjust for rathole if present
+  let effectiveLength = segment.Length;
+  if (segment.RatholeLength != null) {
+    effectiveLength = segment.Length - segment.RatholeLength;
+  }
+  
+  const volume = effectiveCapacity * effectiveLength;
+  
+  return {
+    segmentId: segment.GeometryId,
+    componentType: segment.ComponentType,
+    baseCapacity,
+    excessFactor,
+    effectiveCapacity,
+    length: segment.Length,
+    ratholeLength: segment.RatholeLength || 0,
+    effectiveLength,
+    volume,
+    topDepth: segment.TopMeasuredDepth,
+    bottomDepth: segment.BottomMeasuredDepth,
+    holeDiameter,
+    currentPipeOD,
+    annularExcess: segment.AnnularExcess || 0
+  };
+}
+
+/**
+ * Calculate total circulated volume from geometry segments
+ * @param {array} segments - Array of geometry segments
+ * @returns {object} Complete calculation results
+ */
+export function calculateCirculatedVolume(segments) {
+  if (!segments || segments.length === 0) {
+    return null;
+  }
+  
+  // Separate inner and outer segments
+  const innerSegments = segments.filter(s => s.GeometryType === "InnerGeometry");
+  const outerSegments = segments.filter(s => s.GeometryType === "OuterGeometry");
+  
+  // Calculate inner volumes
+  const innerCalculations = innerSegments.map(seg => calculateInnerVolume(seg));
+  const totalInnerVolume = innerCalculations.reduce((sum, calc) => sum + calc.totalVolume, 0);
+  
+  // Calculate outer volumes
+  const outerCalculations = [];
+  let totalOuterVolume = 0;
+  
+  for (const outerSeg of outerSegments) {
+    // Find matching inner segment by depth overlap
+    const matchingInner = findOverlappingInnerSegment(innerSegments, outerSeg);
+    const pipeOD = matchingInner.OuterDiameter;
+    
+    let calc;
+    if (outerSeg.ComponentType === "Casing") {
+      calc = calculateAnnulusInCasing(outerSeg, pipeOD);
+    } else if (outerSeg.ComponentType === "Open Hole") {
+      calc = calculateAnnulusInOpenHole(outerSeg, pipeOD);
+    }
+    
+    if (calc) {
+      outerCalculations.push(calc);
+      totalOuterVolume += calc.volume;
+    }
+  }
+  
+  const totalCirculatedVolume = totalInnerVolume + totalOuterVolume;
+  
+  // Extract job info
+  const jobInfo = segments[0] ? {
+    jobCode: segments[0].JobCode,
+    jobName: segments[0].JobName,
+    wellNumber: segments[0].WellNumber
+  } : {};
+  
+  return {
+    jobInfo,
+    innerCalculations,
+    outerCalculations,
+    totalInnerVolume,
+    totalOuterVolume,
+    totalCirculatedVolume,
+    innerPercentage: (totalInnerVolume / totalCirculatedVolume) * 100,
+    outerPercentage: (totalOuterVolume / totalCirculatedVolume) * 100
+  };
+}
+
+/**
+ * Format number to fixed decimal places
+ * @param {number} value - Number to format
+ * @param {number} decimals - Number of decimal places
+ * @returns {string} Formatted number
+ */
+export function formatNumber(value, decimals = 1) {
+  return value.toFixed(decimals);
+}
