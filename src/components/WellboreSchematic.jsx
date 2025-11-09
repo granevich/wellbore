@@ -4,6 +4,8 @@ import { formatNumber } from '../utils/calculations';
 
 export default function WellboreSchematic({ results }) {
   const [hoveredSegment, setHoveredSegment] = useState(null);
+  const [highlightedComponentType, setHighlightedComponentType] = useState(null);
+  const [highlightedSpecialSection, setHighlightedSpecialSection] = useState(null); // 'shoetrack' or 'rathole'
 
   // Find max depth for scaling
   const maxDepth = Math.max(
@@ -23,31 +25,70 @@ export default function WellboreSchematic({ results }) {
     return margin.top + (depth / maxDepth) * plotHeight;
   };
 
-  // Diameter scale (for visualization, not to actual scale)
+  // Calculate min/max diameters from raw data for perspective sizing
+  const allInnerDiameters = results.innerCalculations.flatMap(c => [c.innerDiameter, c.outerDiameter]);
+  const allOuterDiameters = results.outerCalculations.flatMap(c => [
+    c.holeDiameter || c.prevCasingID || 0,
+    c.currentPipeOD || 0
+  ]);
+  const allDiameters = [...allInnerDiameters, ...allOuterDiameters].filter(d => d > 0);
+  const minDiameter = Math.min(...allDiameters);
+  const maxDiameter = Math.max(...allDiameters);
+  
+  // Enhanced diameter scale with perspective - maps diameter to pixel width
+  // Uses a wider range (20-120 pixels) for better visual distinction
   const diameterScale = (diameter) => {
-    return (diameter / 10) * 30; // Adjusted for visibility
+    if (maxDiameter === minDiameter) return 50; // fallback
+    // Linear interpolation between min and max visual widths
+    const minWidth = 20;
+    const maxWidth = 120;
+    return minWidth + ((diameter - minDiameter) / (maxDiameter - minDiameter)) * (maxWidth - minWidth);
   };
 
-  // Color schemes with high contrast
+  // Enhanced color schemes with high contrast and distinct colors per section
   const getInnerColor = (componentType, idx) => {
     const colors = {
       'Casing': '#1E3A8A',        // Deep Blue
       'Drill Pipe': '#7C3AED',    // Purple
-      'HWDP': '#DB2777',          // Pink
+      'HWDP': '#DB2777',          // Pink/Magenta
       'Drill Collar': '#DC2626',  // Red
       'BHA': '#EA580C',           // Orange
+      'Tubing': '#0891B2',        // Cyan
     };
-    return colors[componentType] || ['#1E40AF', '#3B82F6', '#6366F1', '#8B5CF6'][idx % 4];
+    // Fallback with more distinct colors if component type not found
+    const fallbackColors = [
+      '#1E40AF', // Blue
+      '#7C3AED', // Purple  
+      '#DB2777', // Pink
+      '#DC2626', // Red
+      '#EA580C', // Orange
+      '#0891B2', // Cyan
+      '#059669', // Green
+      '#8B5CF6'  // Violet
+    ];
+    return colors[componentType] || fallbackColors[idx % fallbackColors.length];
   };
 
   const getOuterColor = (componentType, idx) => {
     const colors = {
-      'Open Hole': '#F59E0B',      // Amber (opposite of blue)
-      'Casing': '#10B981',         // Green (opposite of purple)
+      'Open Hole': '#F59E0B',      // Amber
+      'Casing': '#10B981',         // Emerald Green
       'Annulus': '#14B8A6',        // Teal
       'Formation': '#F97316',      // Orange
+      'Liner': '#84CC16',          // Lime
     };
-    return colors[componentType] || ['#059669', '#10B981', '#14B8A6', '#06B6D4'][idx % 4];
+    // Fallback with more distinct colors if component type not found
+    const fallbackColors = [
+      '#F59E0B', // Amber
+      '#10B981', // Emerald
+      '#14B8A6', // Teal
+      '#F97316', // Orange
+      '#84CC16', // Lime
+      '#06B6D4', // Cyan
+      '#22C55E', // Green
+      '#FCD34D'  // Yellow
+    ];
+    return colors[componentType] || fallbackColors[idx % fallbackColors.length];
   };
 
   // Build segments for visualization
@@ -62,22 +103,39 @@ export default function WellboreSchematic({ results }) {
     volume: calc.totalVolume,
     color: getInnerColor(calc.componentType, idx),
     length: calc.bottomDepth - calc.topDepth,
+    shoeTrackVolume: calc.shoeTrackVolume || 0,
+    shoeTrackLength: calc.shoeTrackLength || 0,
+    hasShoeTrack: calc.componentType === 'Casing' && (calc.shoeTrackLength > 0 || calc.shoeTrackVolume > 0),
     data: calc
   }));
 
-  const outerSegments = results.outerCalculations.map((calc, idx) => ({
-    id: `outer-${idx}`,
-    type: 'outer',
-    component: calc.componentType,
-    topDepth: calc.topDepth,
-    bottomDepth: calc.bottomDepth,
-    outerDiameter: calc.holeDiameter || calc.prevCasingID,
-    innerDiameter: calc.currentPipeOD,
-    volume: calc.volume,
-    color: getOuterColor(calc.componentType, idx),
-    length: calc.bottomDepth - calc.topDepth,
-    data: calc
-  }));
+  const outerSegments = results.outerCalculations.map((calc, idx) => {
+    const segment = {
+      id: `outer-${idx}`,
+      type: 'outer',
+      component: calc.componentType,
+      topDepth: calc.topDepth,
+      bottomDepth: calc.bottomDepth,
+      outerDiameter: calc.holeDiameter || calc.prevCasingID,
+      innerDiameter: calc.currentPipeOD,
+      volume: calc.volume,
+      color: getOuterColor(calc.componentType, idx),
+      length: calc.bottomDepth - calc.topDepth,
+      ratholeLength: calc.ratholeLength || 0,
+      hasRathole: calc.componentType === 'Open Hole' && calc.ratholeLength > 0,
+      data: calc
+    };
+    
+    return segment;
+  });
+
+  // Dynamically extract unique component types from actual data
+  const uniqueInnerComponents = [...new Set(innerSegments.map(s => s.component))];
+  const uniqueOuterComponents = [...new Set(outerSegments.map(s => s.component))];
+  
+  // Check if special sections exist
+  const hasShoeTrack = innerSegments.some(s => s.hasShoeTrack);
+  const hasRathole = outerSegments.some(s => s.hasRathole);
 
   return (
     <div className="bg-gradient-to-r from-vida-gray-900 via-vida-gray-800 to-vida-gray-900 rounded-xl shadow-2xl p-6 border-2 border-vida-primary">
@@ -158,6 +216,7 @@ export default function WellboreSchematic({ results }) {
               const outerRadius = diameterScale(segment.outerDiameter);
               const centerX = margin.left + plotWidth / 2;
               const isHovered = hoveredSegment?.id === segment.id;
+              const isHighlighted = highlightedComponentType === segment.component;
 
               return (
                 <g
@@ -173,10 +232,10 @@ export default function WellboreSchematic({ results }) {
                     width={outerRadius}
                     height={bottomY - topY}
                     fill={segment.color}
-                    fillOpacity={isHovered ? 0.95 : 0.75}
-                    stroke="#000"
-                    strokeWidth={isHovered ? "3" : "2"}
-                    strokeOpacity="0.3"
+                    fillOpacity={(isHovered || isHighlighted) ? 0.95 : 0.8}
+                    stroke={isHighlighted ? "#FFD700" : "#1a1a1a"}
+                    strokeWidth={(isHovered || isHighlighted) ? "4" : "2.5"}
+                    strokeOpacity={isHighlighted ? "1" : "0.6"}
                   />
                   {/* Right side with pattern */}
                   <rect
@@ -185,10 +244,10 @@ export default function WellboreSchematic({ results }) {
                     width={outerRadius}
                     height={bottomY - topY}
                     fill={segment.color}
-                    fillOpacity={isHovered ? 0.95 : 0.75}
-                    stroke="#000"
-                    strokeWidth={isHovered ? "3" : "2"}
-                    strokeOpacity="0.3"
+                    fillOpacity={(isHovered || isHighlighted) ? 0.95 : 0.8}
+                    stroke={isHighlighted ? "#FFD700" : "#1a1a1a"}
+                    strokeWidth={(isHovered || isHighlighted) ? "4" : "2.5"}
+                    strokeOpacity={isHighlighted ? "1" : "0.6"}
                   />
 
                   {/* Depth markers */}
@@ -201,6 +260,85 @@ export default function WellboreSchematic({ results }) {
                     strokeWidth="1.5"
                     strokeOpacity="0.4"
                   />
+                  
+                  {/* Rathole Indicator - if present */}
+                  {segment.hasRathole && segment.ratholeLength > 0 && (
+                    <>
+                      {/* Calculate rathole position at bottom */}
+                      {(() => {
+                        const ratholeDepth = segment.ratholeLength;
+                        const ratholeY = depthScale(segment.bottomDepth - ratholeDepth);
+                        const isRatholeHighlighted = highlightedSpecialSection === 'rathole';
+                        
+                        console.log('RENDERING RATHOLE:', {
+                          segmentId: segment.id,
+                          ratholeDepth,
+                          bottomDepth: segment.bottomDepth,
+                          ratholeY,
+                          bottomY,
+                          height: bottomY - ratholeY
+                        });
+                        
+                        return (
+                          <g>
+                            {/* Rathole section - distinctive cross-hatch pattern */}
+                            <defs>
+                              <pattern id={`rathole-pattern-${segment.id}`} patternUnits="userSpaceOnUse" width="8" height="8">
+                                <path d="M0,8 l8,-8 M-2,2 l4,-4 M6,10 l4,-4" stroke="#78350F" strokeWidth="1" />
+                              </pattern>
+                            </defs>
+                            
+                            <rect
+                              x={centerX - outerRadius}
+                              y={ratholeY}
+                              width={outerRadius * 2}
+                              height={bottomY - ratholeY}
+                              fill={`url(#rathole-pattern-${segment.id})`}
+                              fillOpacity={isRatholeHighlighted ? 0.9 : 0.6}
+                              stroke={isRatholeHighlighted ? "#FFD700" : "#92400E"}
+                              strokeWidth={isRatholeHighlighted ? "5" : "2.5"}
+                              strokeDasharray="5 3"
+                            />
+                            
+                            {/* Rathole separator line */}
+                            <line
+                              x1={centerX - outerRadius - 5}
+                              y1={ratholeY}
+                              x2={centerX + outerRadius + 5}
+                              y2={ratholeY}
+                              stroke={isRatholeHighlighted ? "#FFD700" : "#92400E"}
+                              strokeWidth={isRatholeHighlighted ? "5" : "3"}
+                              strokeDasharray="8 4"
+                            />
+                            
+                            {/* Rathole label */}
+                            {(bottomY - ratholeY) > 15 && (
+                              <>
+                                <rect
+                                  x={centerX - 30}
+                                  y={(ratholeY + bottomY) / 2 - 8}
+                                  width={60}
+                                  height={16}
+                                  fill="#92400E"
+                                  fillOpacity="0.95"
+                                  rx="3"
+                                />
+                                <text
+                                  x={centerX}
+                                  y={(ratholeY + bottomY) / 2 + 3}
+                                  textAnchor="middle"
+                                  className="text-[9px] font-bold"
+                                  fill="white"
+                                >
+                                  RATHOLE
+                                </text>
+                              </>
+                            )}
+                          </g>
+                        );
+                      })()}
+                    </>
+                  )}
 
                   {/* Enhanced Label with more info */}
                   {(bottomY - topY) > 30 && (
@@ -306,6 +444,7 @@ export default function WellboreSchematic({ results }) {
               const innerRadius = diameterScale(segment.innerDiameter);
               const centerX = margin.left + plotWidth / 2;
               const isHovered = hoveredSegment?.id === segment.id;
+              const isHighlighted = highlightedComponentType === segment.component;
 
               return (
                 <g
@@ -321,10 +460,10 @@ export default function WellboreSchematic({ results }) {
                     width={outerRadius - innerRadius}
                     height={bottomY - topY}
                     fill={segment.color}
-                    fillOpacity={isHovered ? 1.0 : 0.9}
-                    stroke="#000"
-                    strokeWidth={isHovered ? "2.5" : "1.5"}
-                    strokeOpacity="0.5"
+                    fillOpacity={(isHovered || isHighlighted) ? 1.0 : 0.95}
+                    stroke={isHighlighted ? "#FFD700" : "#1a1a1a"}
+                    strokeWidth={(isHovered || isHighlighted) ? "4" : "2"}
+                    strokeOpacity={isHighlighted ? "1" : "0.7"}
                   />
                   {/* Pipe wall - right side with strong border */}
                   <rect
@@ -333,10 +472,50 @@ export default function WellboreSchematic({ results }) {
                     width={outerRadius - innerRadius}
                     height={bottomY - topY}
                     fill={segment.color}
-                    fillOpacity={isHovered ? 1.0 : 0.9}
-                    stroke="#000"
-                    strokeWidth={isHovered ? "2.5" : "1.5"}
-                    strokeOpacity="0.5"
+                    fillOpacity={(isHovered || isHighlighted) ? 1.0 : 0.95}
+                    stroke={isHighlighted ? "#FFD700" : "#1a1a1a"}
+                    strokeWidth={(isHovered || isHighlighted) ? "4" : "2"}
+                    strokeOpacity={isHighlighted ? "1" : "0.7"}
+                  />
+                  
+                  {/* OD boundary indicator - outer edge */}
+                  <line
+                    x1={centerX - outerRadius}
+                    y1={topY}
+                    x2={centerX - outerRadius}
+                    y2={bottomY}
+                    stroke="#DC2626"
+                    strokeWidth="2"
+                    strokeOpacity="0.8"
+                  />
+                  <line
+                    x1={centerX + outerRadius}
+                    y1={topY}
+                    x2={centerX + outerRadius}
+                    y2={bottomY}
+                    stroke="#DC2626"
+                    strokeWidth="2"
+                    strokeOpacity="0.8"
+                  />
+                  
+                  {/* ID boundary indicator - inner edge */}
+                  <line
+                    x1={centerX - innerRadius}
+                    y1={topY}
+                    x2={centerX - innerRadius}
+                    y2={bottomY}
+                    stroke="#2563EB"
+                    strokeWidth="2"
+                    strokeOpacity="0.8"
+                  />
+                  <line
+                    x1={centerX + innerRadius}
+                    y1={topY}
+                    x2={centerX + innerRadius}
+                    y2={bottomY}
+                    stroke="#2563EB"
+                    strokeWidth="2"
+                    strokeOpacity="0.8"
                   />
 
                   {/* Inner flow path with gradient */}
@@ -357,6 +536,70 @@ export default function WellboreSchematic({ results }) {
                     strokeWidth="1.5"
                     strokeDasharray="3 3"
                   />
+                  
+                  {/* Shoe Track Indicator - if present */}
+                  {segment.hasShoeTrack && segment.shoeTrackLength > 0 && (
+                    <>
+                      {/* Calculate shoe track position at bottom */}
+                      {(() => {
+                        const shoeTrackDepth = segment.shoeTrackLength;
+                        const shoeTrackY = depthScale(segment.bottomDepth - shoeTrackDepth);
+                        const isShoeTrackHighlighted = highlightedSpecialSection === 'shoetrack';
+                        
+                        return (
+                          <g>
+                            {/* Shoe track section - distinctive pattern */}
+                            <rect
+                              x={centerX - innerRadius}
+                              y={shoeTrackY}
+                              width={innerRadius * 2}
+                              height={bottomY - shoeTrackY}
+                              fill="#FCD34D"
+                              fillOpacity={isShoeTrackHighlighted ? 0.95 : 0.7}
+                              stroke={isShoeTrackHighlighted ? "#FFD700" : "#F59E0B"}
+                              strokeWidth={isShoeTrackHighlighted ? "4" : "2"}
+                              strokeDasharray="4 2"
+                            />
+                            
+                            {/* Shoe track separator line */}
+                            <line
+                              x1={centerX - outerRadius - 5}
+                              y1={shoeTrackY}
+                              x2={centerX + outerRadius + 5}
+                              y2={shoeTrackY}
+                              stroke={isShoeTrackHighlighted ? "#FFD700" : "#F59E0B"}
+                              strokeWidth={isShoeTrackHighlighted ? "4" : "2.5"}
+                              strokeDasharray="6 3"
+                            />
+                            
+                            {/* Shoe track label */}
+                            {(bottomY - shoeTrackY) > 15 && (
+                              <>
+                                <rect
+                                  x={centerX - 35}
+                                  y={(shoeTrackY + bottomY) / 2 - 8}
+                                  width={70}
+                                  height={16}
+                                  fill="#F59E0B"
+                                  fillOpacity="0.95"
+                                  rx="3"
+                                />
+                                <text
+                                  x={centerX}
+                                  y={(shoeTrackY + bottomY) / 2 + 3}
+                                  textAnchor="middle"
+                                  className="text-[9px] font-bold"
+                                  fill="white"
+                                >
+                                  SHOE TRACK
+                                </text>
+                              </>
+                            )}
+                          </g>
+                        );
+                      })()}
+                    </>
+                  )}
 
                   {/* Depth marker at top */}
                   <line
@@ -474,6 +717,145 @@ export default function WellboreSchematic({ results }) {
               );
             })}
 
+            {/* Diameter dimension lines for key sections - shows perspective sizing */}
+            {innerSegments.filter((seg, idx) => idx % 2 === 0 && (depthScale(seg.bottomDepth) - depthScale(seg.topDepth)) > 50).slice(0, 2).map((segment) => {
+              const midY = (depthScale(segment.topDepth) + depthScale(segment.bottomDepth)) / 2;
+              const outerRadius = diameterScale(segment.outerDiameter);
+              const innerRadius = diameterScale(segment.innerDiameter);
+              const centerX = margin.left + plotWidth / 2;
+              
+              return (
+                <g key={`dim-${segment.id}`}>
+                  {/* OD dimension line */}
+                  <line
+                    x1={centerX - outerRadius}
+                    y1={midY - 20}
+                    x2={centerX + outerRadius}
+                    y2={midY - 20}
+                    stroke="#DC2626"
+                    strokeWidth="2"
+                    markerStart="url(#arrowStartRed)"
+                    markerEnd="url(#arrowEndRed)"
+                  />
+                  <text
+                    x={centerX}
+                    y={midY - 24}
+                    textAnchor="middle"
+                    className="text-[10px] font-bold fill-red-600"
+                  >
+                    OD: {formatNumber(segment.outerDiameter, 2)}"
+                  </text>
+                  
+                  {/* ID dimension line */}
+                  <line
+                    x1={centerX - innerRadius}
+                    y1={midY + 20}
+                    x2={centerX + innerRadius}
+                    y2={midY + 20}
+                    stroke="#2563EB"
+                    strokeWidth="2"
+                    markerStart="url(#arrowStartBlue)"
+                    markerEnd="url(#arrowEndBlue)"
+                  />
+                  <text
+                    x={centerX}
+                    y={midY + 16}
+                    textAnchor="middle"
+                    className="text-[10px] font-bold fill-blue-600"
+                  >
+                    ID: {formatNumber(segment.innerDiameter, 2)}"
+                  </text>
+                </g>
+              );
+            })}
+            
+            {/* Outer geometry diameter indicators */}
+            {outerSegments.filter((seg, idx) => idx % 2 === 1 && (depthScale(seg.bottomDepth) - depthScale(seg.topDepth)) > 50).slice(0, 2).map((segment) => {
+              const midY = (depthScale(segment.topDepth) + depthScale(segment.bottomDepth)) / 2;
+              const outerRadius = diameterScale(segment.outerDiameter);
+              const innerRadius = diameterScale(segment.innerDiameter);
+              const centerX = margin.left + plotWidth / 2;
+              
+              return (
+                <g key={`dim-outer-${segment.id}`}>
+                  {/* Hole/Casing ID dimension line */}
+                  <line
+                    x1={centerX - outerRadius}
+                    y1={midY - 20}
+                    x2={centerX + outerRadius}
+                    y2={midY - 20}
+                    stroke="#059669"
+                    strokeWidth="2"
+                    markerStart="url(#arrowStartGreen)"
+                    markerEnd="url(#arrowEndGreen)"
+                  />
+                  <text
+                    x={centerX}
+                    y={midY - 24}
+                    textAnchor="middle"
+                    className="text-[10px] font-bold fill-green-600"
+                  >
+                    Hole ID: {formatNumber(segment.outerDiameter, 2)}"
+                  </text>
+                  
+                  {/* Pipe OD dimension line */}
+                  <line
+                    x1={centerX - innerRadius}
+                    y1={midY + 20}
+                    x2={centerX + innerRadius}
+                    y2={midY + 20}
+                    stroke="#F59E0B"
+                    strokeWidth="2"
+                    markerStart="url(#arrowStartAmber)"
+                    markerEnd="url(#arrowEndAmber)"
+                  />
+                  <text
+                    x={centerX}
+                    y={midY + 16}
+                    textAnchor="middle"
+                    className="text-[10px] font-bold fill-amber-600"
+                  >
+                    Pipe OD: {formatNumber(segment.innerDiameter, 2)}"
+                  </text>
+                </g>
+              );
+            })}
+            
+            {/* Arrow markers for dimension lines - multiple colors */}
+            <defs>
+              {/* Red arrows for OD */}
+              <marker id="arrowStartRed" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
+                <polygon points="0,4 8,0 8,8" fill="#DC2626" />
+              </marker>
+              <marker id="arrowEndRed" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
+                <polygon points="8,4 0,0 0,8" fill="#DC2626" />
+              </marker>
+              
+              {/* Blue arrows for ID */}
+              <marker id="arrowStartBlue" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
+                <polygon points="0,4 8,0 8,8" fill="#2563EB" />
+              </marker>
+              <marker id="arrowEndBlue" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
+                <polygon points="8,4 0,0 0,8" fill="#2563EB" />
+              </marker>
+              
+              {/* Green arrows for Hole ID */}
+              <marker id="arrowStartGreen" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
+                <polygon points="0,4 8,0 8,8" fill="#059669" />
+              </marker>
+              <marker id="arrowEndGreen" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
+                <polygon points="8,4 0,0 0,8" fill="#059669" />
+              </marker>
+              
+              {/* Amber arrows for Pipe OD in annulus */}
+              <marker id="arrowStartAmber" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
+                <polygon points="0,4 8,0 8,8" fill="#F59E0B" />
+              </marker>
+              <marker id="arrowEndAmber" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
+                <polygon points="8,4 0,0 0,8" fill="#F59E0B" />
+              </marker>
+            </defs>
+
             {/* Surface indicator */}
             <g>
               <rect
@@ -524,37 +906,110 @@ export default function WellboreSchematic({ results }) {
               Color Legend
             </h4>
             <div className="space-y-3 text-sm">
-              <div className="border-b border-white border-opacity-20 pb-2">
-                <p className="text-xs font-semibold text-vida-primary mb-2">INNER GEOMETRY (Left Labels)</p>
-                <div className="space-y-1.5">
-                  <div className="flex items-center space-x-2">
-                    <div className="w-5 h-5 rounded border-2 border-white" style={{backgroundColor: '#1E3A8A', opacity: 0.9}}></div>
-                    <span className="text-vida-gray-200 font-medium">Casing</span>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <div className="w-5 h-5 rounded border-2 border-white" style={{backgroundColor: '#7C3AED', opacity: 0.9}}></div>
-                    <span className="text-vida-gray-200 font-medium">Drill Pipe</span>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <div className="w-5 h-5 rounded border-2 border-white" style={{backgroundColor: '#DB2777', opacity: 0.9}}></div>
-                    <span className="text-vida-gray-200 font-medium">HWDP</span>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <div className="w-5 h-5 rounded border-2 border-white" style={{backgroundColor: '#DC2626', opacity: 0.9}}></div>
-                    <span className="text-vida-gray-200 font-medium">Drill Collar</span>
+              {/* Perspective sizing note */}
+              <div className="bg-vida-primary bg-opacity-20 rounded p-2 border border-vida-primary border-opacity-40">
+                <p className="text-xs text-vida-gray-100 leading-tight">
+                  <strong className="text-vida-primary">Perspective Sizing:</strong> Width represents actual diameter - wider sections = larger diameter
+                </p>
+              </div>
+              
+              {/* Dynamic Inner Geometry Legend */}
+              {uniqueInnerComponents.length > 0 && (
+                <div className="border-b border-white border-opacity-20 pb-2">
+                  <p className="text-xs font-semibold text-vida-primary mb-2">INNER GEOMETRY (Left Labels)</p>
+                  <div className="space-y-1.5">
+                    {uniqueInnerComponents.map((component) => {
+                      const segment = innerSegments.find(s => s.component === component);
+                      return (
+                        <div 
+                          key={component}
+                          className="flex items-center space-x-2 cursor-pointer hover:bg-white hover:bg-opacity-10 p-1 rounded transition-all"
+                          onMouseEnter={() => setHighlightedComponentType(component)}
+                          onMouseLeave={() => setHighlightedComponentType(null)}
+                        >
+                          <div className="w-5 h-5 rounded border-2 border-white" style={{backgroundColor: segment.color, opacity: 0.9}}></div>
+                          <span className="text-vida-gray-200 font-medium">{component}</span>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
-              </div>
+              )}
+              {/* Dynamic Outer Geometry Legend */}
+              {uniqueOuterComponents.length > 0 && (
+                <div className="border-b border-white border-opacity-20 pb-2">
+                  <p className="text-xs font-semibold text-vida-primary mb-2">OUTER GEOMETRY (Right Labels)</p>
+                  <div className="space-y-1.5">
+                    {uniqueOuterComponents.map((component) => {
+                      const segment = outerSegments.find(s => s.component === component);
+                      return (
+                        <div 
+                          key={component}
+                          className="flex items-center space-x-2 cursor-pointer hover:bg-white hover:bg-opacity-10 p-1 rounded transition-all"
+                          onMouseEnter={() => setHighlightedComponentType(component)}
+                          onMouseLeave={() => setHighlightedComponentType(null)}
+                        >
+                          <div className="w-5 h-5 rounded border-2 border-white" style={{backgroundColor: segment.color, opacity: 0.75}}></div>
+                          <span className="text-vida-gray-200 font-medium">{component}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+              {/* Dynamic Special Sections Legend */}
+              {(hasShoeTrack || hasRathole) && (
+                <div className="border-b border-white border-opacity-20 pb-2">
+                  <p className="text-xs font-semibold text-vida-primary mb-2">SPECIAL SECTIONS</p>
+                  <div className="space-y-1.5">
+                    {hasShoeTrack && (
+                      <div 
+                        className="flex items-center space-x-2 cursor-pointer hover:bg-white hover:bg-opacity-10 p-1 rounded transition-all"
+                        onMouseEnter={() => setHighlightedSpecialSection('shoetrack')}
+                        onMouseLeave={() => setHighlightedSpecialSection(null)}
+                      >
+                        <div className="w-5 h-5 rounded border-2 border-amber-600" style={{backgroundColor: '#FCD34D', opacity: 0.7}}></div>
+                        <span className="text-vida-gray-200 font-medium text-xs">Shoe Track (Casing)</span>
+                      </div>
+                    )}
+                    {hasRathole && (
+                      <div 
+                        className="flex items-center space-x-2 cursor-pointer hover:bg-white hover:bg-opacity-10 p-1 rounded transition-all"
+                        onMouseEnter={() => setHighlightedSpecialSection('rathole')}
+                        onMouseLeave={() => setHighlightedSpecialSection(null)}
+                      >
+                        <div className="w-5 h-5 rounded border-2 border-yellow-900" style={{backgroundColor: '#92400E', opacity: 0.6}}>
+                          <svg width="20" height="20" viewBox="0 0 20 20">
+                            <pattern id="legend-rathole" patternUnits="userSpaceOnUse" width="4" height="4">
+                              <path d="M0,4 l4,-4 M-1,1 l2,-2 M3,5 l2,-2" stroke="#78350F" strokeWidth="0.5" />
+                            </pattern>
+                            <rect width="20" height="20" fill="url(#legend-rathole)" />
+                          </svg>
+                        </div>
+                        <span className="text-vida-gray-200 font-medium text-xs">Rathole (Open Hole)</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
               <div className="border-b border-white border-opacity-20 pb-2">
-                <p className="text-xs font-semibold text-vida-primary mb-2">OUTER GEOMETRY (Right Labels)</p>
+                <p className="text-xs font-semibold text-vida-primary mb-2">DIAMETER INDICATORS</p>
                 <div className="space-y-1.5">
                   <div className="flex items-center space-x-2">
-                    <div className="w-5 h-5 rounded border-2 border-white" style={{backgroundColor: '#F59E0B', opacity: 0.75}}></div>
-                    <span className="text-vida-gray-200 font-medium">Open Hole</span>
+                    <div className="w-5 h-1 bg-red-600 rounded"></div>
+                    <span className="text-vida-gray-200 font-medium text-xs">OD (Outer Diameter)</span>
                   </div>
                   <div className="flex items-center space-x-2">
-                    <div className="w-5 h-5 rounded border-2 border-white" style={{backgroundColor: '#10B981', opacity: 0.75}}></div>
-                    <span className="text-vida-gray-200 font-medium">Casing/Annulus</span>
+                    <div className="w-5 h-1 bg-blue-600 rounded"></div>
+                    <span className="text-vida-gray-200 font-medium text-xs">ID (Inner Diameter)</span>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <div className="w-5 h-1 bg-green-600 rounded"></div>
+                    <span className="text-vida-gray-200 font-medium text-xs">Hole/Casing ID</span>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <div className="w-5 h-1 bg-amber-600 rounded"></div>
+                    <span className="text-vida-gray-200 font-medium text-xs">Pipe OD (Annulus)</span>
                   </div>
                 </div>
               </div>
@@ -614,49 +1069,107 @@ export default function WellboreSchematic({ results }) {
                 </div>
                 
                 {hoveredSegment.type === 'inner' && (
-                  <div className="bg-white bg-opacity-60 rounded p-2">
-                    <div className="flex justify-between mb-1">
-                      <span className="text-vida-gray-600 font-medium">Inner Diameter:</span>
-                      <span className="font-bold text-vida-gray-900">
-                        {formatNumber(hoveredSegment.innerDiameter, 3)}"
-                      </span>
+                  <>
+                    <div className="bg-white bg-opacity-60 rounded p-2">
+                      <div className="flex justify-between mb-1">
+                        <span className="text-vida-gray-600 font-medium">Inner Diameter:</span>
+                        <span className="font-bold text-vida-gray-900">
+                          {formatNumber(hoveredSegment.innerDiameter, 3)}"
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-vida-gray-600 font-medium">Outer Diameter:</span>
+                        <span className="font-bold text-vida-gray-900">
+                          {formatNumber(hoveredSegment.outerDiameter, 3)}"
+                        </span>
+                      </div>
+                      <div className="flex justify-between mt-1 pt-1 border-t border-vida-gray-300">
+                        <span className="text-vida-gray-600 font-medium">Wall Thickness:</span>
+                        <span className="font-bold" style={{color: hoveredSegment.color}}>
+                          {formatNumber((hoveredSegment.outerDiameter - hoveredSegment.innerDiameter) / 2, 3)}"
+                        </span>
+                      </div>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-vida-gray-600 font-medium">Outer Diameter:</span>
-                      <span className="font-bold text-vida-gray-900">
-                        {formatNumber(hoveredSegment.outerDiameter, 3)}"
-                      </span>
-                    </div>
-                    <div className="flex justify-between mt-1 pt-1 border-t border-vida-gray-300">
-                      <span className="text-vida-gray-600 font-medium">Wall Thickness:</span>
-                      <span className="font-bold" style={{color: hoveredSegment.color}}>
-                        {formatNumber((hoveredSegment.outerDiameter - hoveredSegment.innerDiameter) / 2, 3)}"
-                      </span>
-                    </div>
-                  </div>
+                    
+                    {/* Shoe Track Info */}
+                    {hoveredSegment.hasShoeTrack && (
+                      <div className="bg-amber-50 rounded p-2 border border-amber-400">
+                        <div className="flex items-center gap-2 mb-1">
+                          <i className="pi pi-info-circle text-amber-600"></i>
+                          <span className="text-xs font-bold text-amber-900">Shoe Track Present</span>
+                        </div>
+                        <div className="flex justify-between text-xs">
+                          <span className="text-amber-700 font-medium">Shoe Track Length:</span>
+                          <span className="font-bold text-amber-900">
+                            {formatNumber(hoveredSegment.shoeTrackLength, 1)} ft
+                          </span>
+                        </div>
+                        <div className="flex justify-between text-xs mt-1">
+                          <span className="text-amber-700 font-medium">Shoe Track Volume:</span>
+                          <span className="font-bold text-amber-900">
+                            {formatNumber(hoveredSegment.shoeTrackVolume, 2)} bbl
+                          </span>
+                        </div>
+                      </div>
+                    )}
+                  </>
                 )}
                 
                 {hoveredSegment.type === 'outer' && (
-                  <div className="bg-white bg-opacity-60 rounded p-2">
-                    <div className="flex justify-between mb-1">
-                      <span className="text-vida-gray-600 font-medium">Hole/Casing ID:</span>
-                      <span className="font-bold text-vida-gray-900">
-                        {formatNumber(hoveredSegment.outerDiameter, 3)}"
-                      </span>
+                  <>
+                    {/* Inner Component Info - NEW */}
+                    {hoveredSegment.data?.innerComponent && (
+                      <div className="bg-blue-50 rounded p-2 border border-blue-400 mb-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-medium text-blue-700">Inner String:</span>
+                          <span className="text-sm font-bold text-blue-900">
+                            {hoveredSegment.data.innerComponent}
+                          </span>
+                        </div>
+                      </div>
+                    )}
+                    
+                    <div className="bg-white bg-opacity-60 rounded p-2">
+                      <div className="flex justify-between mb-1">
+                        <span className="text-vida-gray-600 font-medium">Hole/Casing ID:</span>
+                        <span className="font-bold text-vida-gray-900">
+                          {formatNumber(hoveredSegment.outerDiameter, 3)}"
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-vida-gray-600 font-medium">Pipe OD:</span>
+                        <span className="font-bold text-vida-gray-900">
+                          {formatNumber(hoveredSegment.innerDiameter, 3)}"
+                        </span>
+                      </div>
+                      <div className="flex justify-between mt-1 pt-1 border-t border-vida-gray-300">
+                        <span className="text-vida-gray-600 font-medium">Annular Gap:</span>
+                        <span className="font-bold" style={{color: hoveredSegment.color}}>
+                          {formatNumber((hoveredSegment.outerDiameter - hoveredSegment.innerDiameter) / 2, 3)}"
+                        </span>
+                      </div>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-vida-gray-600 font-medium">Pipe OD:</span>
-                      <span className="font-bold text-vida-gray-900">
-                        {formatNumber(hoveredSegment.innerDiameter, 3)}"
-                      </span>
-                    </div>
-                    <div className="flex justify-between mt-1 pt-1 border-t border-vida-gray-300">
-                      <span className="text-vida-gray-600 font-medium">Annular Gap:</span>
-                      <span className="font-bold" style={{color: hoveredSegment.color}}>
-                        {formatNumber((hoveredSegment.outerDiameter - hoveredSegment.innerDiameter) / 2, 3)}"
-                      </span>
-                    </div>
-                  </div>
+                    
+                    {/* Rathole Info */}
+                    {hoveredSegment.hasRathole && (
+                      <div className="bg-yellow-50 rounded p-2 border border-yellow-700">
+                        <div className="flex items-center gap-2 mb-1">
+                          <i className="pi pi-info-circle text-yellow-800"></i>
+                          <span className="text-xs font-bold text-yellow-900">Rathole Present</span>
+                        </div>
+                        <div className="flex justify-between text-xs">
+                          <span className="text-yellow-800 font-medium">Rathole Length:</span>
+                          <span className="font-bold text-yellow-900">
+                            {formatNumber(hoveredSegment.ratholeLength, 1)} ft
+                          </span>
+                        </div>
+                        <div className="text-xs mt-1 text-yellow-800">
+                          <i className="pi pi-exclamation-triangle mr-1"></i>
+                          Not included in volume calculation
+                        </div>
+                      </div>
+                    )}
+                  </>
                 )}
                 
                 <div 

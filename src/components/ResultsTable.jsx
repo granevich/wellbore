@@ -94,7 +94,16 @@ export default function ResultsTable({ results }) {
             stripedRows
             className="dark-datatable"
           >
-            <Column field="componentType" header="Component" />
+            <Column field="componentType" header="Outer Type" />
+            <Column 
+              field="innerComponent"
+              header="Inner String" 
+              body={(rowData) => (
+                <span className="text-blue-400 font-semibold">
+                  {rowData.innerComponent || '-'}
+                </span>
+              )}
+            />
             <Column 
               header="Depth Range (ft)" 
               body={(rowData) => `${rowData.topDepth} - ${rowData.bottomDepth}`}

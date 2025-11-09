@@ -1,0 +1,5 @@
+JobCode,JobName,WellNumber,RatholeLength,ShoeTrackLength,ShoeTrackVolume,GeometryType,ComponentType,TopMeasuredDepth,BottomMeasuredDepth,InnerDiameter,OuterDiameter,Length,AnnularExcess,Grade,Weight
+TEST-002,Test Well Beta,WELL-002,1000,500,25.0,InnerGeometry,Casing,0,3000,8.681,9.625,3000,,,
+TEST-002,Test Well Beta,WELL-002,1000,500,25.0,InnerGeometry,Drill Pipe,3000,5000,4.276,5.000,2000,,,
+TEST-002,Test Well Beta,WELL-002,1000,500,25.0,OuterGeometry,Casing,0,3000,12.347,9.625,3000,,,
+TEST-002,Test Well Beta,WELL-002,1000,500,25.0,OuterGeometry,Open Hole,3000,5000,12.25,5.0,2000,15,,

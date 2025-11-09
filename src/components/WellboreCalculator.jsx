@@ -4,6 +4,7 @@ import { Button } from 'primereact/button';
 import { Card } from 'primereact/card';
 import { Message } from 'primereact/message';
 import { Panel } from 'primereact/panel';
+import { InputText } from 'primereact/inputtext';
 import { calculateCirculatedVolume, formatNumber } from '../utils/calculations';
 import ResultsTable from './ResultsTable';
 import StepByStepCalculation from './StepByStepCalculation';
@@ -15,6 +16,7 @@ export default function WellboreCalculator() {
   const [results, setResults] = useState(null);
   const [error, setError] = useState(null);
   const [showHelp, setShowHelp] = useState(false);
+  const [jobId, setJobId] = useState('BF5C8AE9-86FC-4BA6-9816-28F1F9BBC1C7');
   const fileInputRef = useRef(null);
 
   const parseCSV = (csvText) => {
@@ -223,11 +225,44 @@ export default function WellboreCalculator() {
                   icons={<i className="pi pi-database text-vida-primary"></i>}
                   style={{backgroundColor: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)'}}
                 >
-                  <div className="text-sm text-vida-gray-200 mb-3">
-                    <p className="mb-2">Use this SQL script to extract wellbore geometry data from your VIDA database:</p>
+                  <div className="text-sm text-vida-gray-200 mb-4">
+                    <p className="mb-3">Use this SQL script to extract wellbore geometry data from your VIDA database:</p>
+                    
+                    {/* Job ID Input Field */}
+                    <div className="mb-4">
+                      <label htmlFor="jobIdInput" className="block text-sm font-semibold text-vida-gray-100 mb-2">
+                        <i className="pi pi-key text-vida-primary mr-2"></i>
+                        Job ID (GUID)
+                      </label>
+                      <div className="flex gap-2">
+                        <InputText
+                          id="jobIdInput"
+                          value={jobId}
+                          onChange={(e) => setJobId(e.target.value)}
+                          placeholder="Enter Job ID (e.g., BF5C8AE9-86FC-4BA6-9816-28F1F9BBC1C7)"
+                          className="flex-1 p-inputtext-sm"
+                          style={{
+                            backgroundColor: 'rgba(255,255,255,0.1)',
+                            border: '1px solid rgba(255,255,255,0.2)',
+                            color: '#fff'
+                          }}
+                        />
+                        <Button
+                          icon="pi pi-refresh"
+                          tooltip="Reset to default"
+                          tooltipOptions={{ position: 'top' }}
+                          className="p-button-sm p-button-secondary"
+                          onClick={() => setJobId('BF5C8AE9-86FC-4BA6-9816-28F1F9BBC1C7')}
+                        />
+                      </div>
+                      <small className="text-vida-gray-400 mt-1 block">
+                        Enter your target Job ID. The SQL script below will automatically update.
+                      </small>
+                    </div>
+                    
                     <div className="flex items-center gap-2 text-xs text-vida-gray-300 bg-vida-primary bg-opacity-20 p-2 rounded border border-vida-primary">
                       <i className="pi pi-info-circle text-vida-primary"></i>
-                      <span>Replace the JobId GUID with your target job ID</span>
+                      <span>The Job ID in the SQL script will update automatically based on your input above</span>
                     </div>
                   </div>
                   <div className="relative">
@@ -245,7 +280,7 @@ export default function WellboreCalculator() {
 DECLARE @JobIds TABLE (JobId UNIQUEIDENTIFIER);
 
 INSERT INTO @JobIds VALUES
-    ('BF5C8AE9-86FC-4BA6-9816-28F1F9BBC1C7')
+    ('${jobId}')
 
 -- Unified geometry query with ShoeTrackLength and RatholeLength
 SELECT

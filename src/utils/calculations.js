@@ -34,10 +34,12 @@ export function calculateInnerVolume(segment) {
   
   let length = segment.Length;
   let shoeTrackVolume = 0;
+  let shoeTrackLength = 0;
   
   // Handle shoe track if present (casing only)
   if (segment.ComponentType === "Casing") {
     if (segment.ShoeTrackLength) {
+      shoeTrackLength = segment.ShoeTrackLength;
       length = segment.Length - segment.ShoeTrackLength;
     }
     
@@ -58,6 +60,7 @@ export function calculateInnerVolume(segment) {
     length,
     pipeVolume,
     shoeTrackVolume,
+    shoeTrackLength,
     totalVolume,
     topDepth: segment.TopMeasuredDepth,
     bottomDepth: segment.BottomMeasuredDepth,
@@ -66,22 +69,6 @@ export function calculateInnerVolume(segment) {
   };
 }
 
-/**
- * Find overlapping inner segment for an outer segment
- * @param {array} innerSegments - Array of inner segments
- * @param {object} outerSegment - Outer segment to match
- * @returns {object} Matching inner segment
- */
-function findOverlappingInnerSegment(innerSegments, outerSegment) {
-  // Find inner segment that covers the top of the outer segment
-  for (const inner of innerSegments) {
-    if (inner.TopMeasuredDepth <= outerSegment.TopMeasuredDepth &&
-        inner.BottomMeasuredDepth >= outerSegment.TopMeasuredDepth) {
-      return inner;
-    }
-  }
-  return innerSegments[innerSegments.length - 1]; // Fallback to last segment
-}
 
 /**
  * Calculate outer geometry volume for annulus in casing
@@ -169,25 +156,56 @@ export function calculateCirculatedVolume(segments) {
   const innerCalculations = innerSegments.map(seg => calculateInnerVolume(seg));
   const totalInnerVolume = innerCalculations.reduce((sum, calc) => sum + calc.totalVolume, 0);
   
-  // Calculate outer volumes
+  // Calculate outer volumes - split by inner geometry changes
   const outerCalculations = [];
   let totalOuterVolume = 0;
   
   for (const outerSeg of outerSegments) {
-    // Find matching inner segment by depth overlap
-    const matchingInner = findOverlappingInnerSegment(innerSegments, outerSeg);
-    const pipeOD = matchingInner.OuterDiameter;
+    // Find ALL inner segments that overlap with this outer segment
+    const overlappingInner = innerSegments.filter(inner =>
+      inner.BottomMeasuredDepth > outerSeg.TopMeasuredDepth &&
+      inner.TopMeasuredDepth < outerSeg.BottomMeasuredDepth
+    );
     
-    let calc;
-    if (outerSeg.ComponentType === "Casing") {
-      calc = calculateAnnulusInCasing(outerSeg, pipeOD);
-    } else if (outerSeg.ComponentType === "Open Hole") {
-      calc = calculateAnnulusInOpenHole(outerSeg, pipeOD);
+    if (overlappingInner.length === 0) {
+      // Fallback: use last inner segment if no overlap found
+      overlappingInner.push(innerSegments[innerSegments.length - 1]);
     }
     
-    if (calc) {
-      outerCalculations.push(calc);
-      totalOuterVolume += calc.volume;
+    // For each overlapping inner segment, calculate the corresponding outer volume
+    for (const inner of overlappingInner) {
+      // Calculate the depth range where both segments overlap
+      const topDepth = Math.max(outerSeg.TopMeasuredDepth, inner.TopMeasuredDepth);
+      const bottomDepth = Math.min(outerSeg.BottomMeasuredDepth, inner.BottomMeasuredDepth);
+      const length = bottomDepth - topDepth;
+      
+      // Skip if there's no actual overlap (edge case)
+      if (length <= 0) continue;
+      
+      // Create a sub-segment for this specific depth range
+      const subSegment = {
+        ...outerSeg,
+        TopMeasuredDepth: topDepth,
+        BottomMeasuredDepth: bottomDepth,
+        Length: length
+      };
+      
+      // Calculate with the correct pipe OD for this depth range
+      const pipeOD = inner.OuterDiameter;
+      let calc;
+      if (outerSeg.ComponentType === "Casing") {
+        calc = calculateAnnulusInCasing(subSegment, pipeOD);
+      } else if (outerSeg.ComponentType === "Open Hole") {
+        calc = calculateAnnulusInOpenHole(subSegment, pipeOD);
+      }
+      
+      if (calc) {
+        // Add metadata about the inner component for better tracking
+        calc.innerComponent = inner.ComponentType;
+        calc.innerSegmentId = inner.GeometryId;
+        outerCalculations.push(calc);
+        totalOuterVolume += calc.volume;
+      }
     }
   }
   
