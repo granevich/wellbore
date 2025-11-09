@@ -623,6 +623,91 @@ html {
   font-variant-numeric: tabular-nums;
 }
 
+/* Dark Theme Accordion Styles - Compact */
+.dark-accordion .p-accordion-header {
+  background: rgba(255, 255, 255, 0.1) !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  border-radius: 6px !important;
+  margin-bottom: 0.5rem !important;
+  transition: all 0.2s ease !important;
+}
+
+.dark-accordion .p-accordion-header:not(.p-disabled).p-highlight {
+  background: rgba(255, 255, 255, 0.15) !important;
+  border-color: #ED171F !important;
+}
+
+.dark-accordion .p-accordion-header-link {
+  color: black !important;
+  padding: 0.75rem 1rem !important;
+  font-weight: 600 !important;
+  transition: all 0.2s ease !important;
+}
+
+.dark-accordion .p-accordion-header-link:hover {
+  background: rgba(237, 23, 31, 0.1) !important;
+  border-color: rgba(237, 23, 31, 0.3) !important;
+}
+
+.dark-accordion .p-accordion-content {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-top: none !important;
+  border-radius: 0 0 6px 6px !important;
+  color: white !important;
+  padding: 1rem !important;
+}
+
+/* Dark Theme DataTable Styles - Compact */
+.dark-datatable.p-datatable {
+  background: transparent !important;
+}
+
+.dark-datatable .p-datatable-header {
+  background: rgba(255, 255, 255, 0.1) !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  color: white !important;
+}
+
+.dark-datatable .p-datatable-thead > tr > th {
+  background: rgba(255, 255, 255, 0.15) !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  color: white !important;
+  font-weight: 700 !important;
+  padding: 0.5rem 0.75rem !important;
+  font-size: 0.8125rem !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.025em !important;
+}
+
+.dark-datatable .p-datatable-tbody > tr {
+  background: rgba(255, 255, 255, 0.03) !important;
+  color: white !important;
+  transition: all 0.15s ease !important;
+}
+
+.dark-datatable .p-datatable-tbody > tr:nth-child(even) {
+  background: rgba(255, 255, 255, 0.06) !important;
+}
+
+.dark-datatable .p-datatable-tbody > tr:hover {
+  background: rgba(237, 23, 31, 0.15) !important;
+  transform: scale(1.002) !important;
+  box-shadow: 0 2px 8px rgba(237, 23, 31, 0.2) !important;
+}
+
+.dark-datatable .p-datatable-tbody > tr > td {
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  padding: 0.5rem 0.75rem !important;
+  font-size: 0.8125rem !important;
+  color: rgba(255, 255, 255, 0.9) !important;
+}
+
+.dark-datatable .p-datatable-tbody > tr > td strong {
+  color: white !important;
+  font-weight: 700 !important;
+}
+
 /* Print styles */
 @media print {
   .p-button,

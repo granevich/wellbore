@@ -171,9 +171,9 @@ export default function StepByStepCalculation({ results }) {
   }, [autoPlay, currentStep]);
 
   return (
-    <Card>
+    <Card className="bg-gradient-to-r from-vida-gray-900 via-vida-gray-800 to-vida-gray-900 border-2 border-vida-primary shadow-2xl">
       <div className="flex items-center justify-between mb-6">
-        <h3 className="text-xl font-bold text-slate-900">Step-by-Step Calculation</h3>
+        <h3 className="text-xl font-bold text-white">Step-by-Step Calculation</h3>
         <div className="flex items-center gap-2">
           <Button
             label={autoPlay ? 'Pause' : 'Auto Play'}
