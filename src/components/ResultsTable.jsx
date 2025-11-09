@@ -17,9 +17,9 @@ export default function ResultsTable({ results }) {
       <div className="mb-6">
         <button
           onClick={() => setShowInner(!showInner)}
-          className="flex items-center justify-between w-full p-3 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors mb-2"
+          className="flex items-center justify-between w-full p-3 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors mb-2 border-l-4 border-vida-chart-blue"
         >
-          <span className="font-semibold text-blue-900">Inner Geometry Calculations</span>
+          <span className="font-semibold text-vida-gray-900">Inner Geometry Calculations</span>
           {showInner ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
         </button>
         
@@ -71,11 +71,11 @@ export default function ResultsTable({ results }) {
                     </td>
                   </tr>
                 ))}
-                <tr className="bg-blue-50 font-semibold">
-                  <td colSpan="7" className="px-4 py-3 text-sm text-slate-900 text-right">
+                <tr className="bg-blue-50 font-semibold border-t-2 border-vida-chart-blue">
+                  <td colSpan="7" className="px-4 py-3 text-sm text-vida-gray-900 text-right">
                     Total Inner Volume:
                   </td>
-                  <td className="px-4 py-3 text-sm text-blue-900">
+                  <td className="px-4 py-3 text-sm font-bold" style={{color: '#0066CC'}}>
                     {formatNumber(results.totalInnerVolume, 1)} bbl
                   </td>
                 </tr>
@@ -89,9 +89,9 @@ export default function ResultsTable({ results }) {
       <div>
         <button
           onClick={() => setShowOuter(!showOuter)}
-          className="flex items-center justify-between w-full p-3 bg-green-50 rounded-lg hover:bg-green-100 transition-colors mb-2"
+          className="flex items-center justify-between w-full p-3 bg-green-50 rounded-lg hover:bg-green-100 transition-colors mb-2 border-l-4 border-vida-chart-green"
         >
-          <span className="font-semibold text-green-900">Outer Geometry Calculations</span>
+          <span className="font-semibold text-vida-gray-900">Outer Geometry Calculations</span>
           {showOuter ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
         </button>
         
@@ -158,11 +158,11 @@ export default function ResultsTable({ results }) {
                     </td>
                   </tr>
                 ))}
-                <tr className="bg-green-50 font-semibold">
-                  <td colSpan="7" className="px-4 py-3 text-sm text-slate-900 text-right">
+                <tr className="bg-green-50 font-semibold border-t-2 border-vida-chart-green">
+                  <td colSpan="7" className="px-4 py-3 text-sm text-vida-gray-900 text-right">
                     Total Outer Volume:
                   </td>
-                  <td className="px-4 py-3 text-sm text-green-900">
+                  <td className="px-4 py-3 text-sm font-bold" style={{color: '#00A651'}}>
                     {formatNumber(results.totalOuterVolume, 1)} bbl
                   </td>
                 </tr>
@@ -173,10 +173,10 @@ export default function ResultsTable({ results }) {
       </div>
 
       {/* Grand Total */}
-      <div className="mt-6 p-4 bg-purple-50 rounded-lg border-2 border-purple-200">
+      <div className="mt-6 p-4 bg-gradient-to-r from-red-50 to-red-100 rounded-lg border-2 border-vida-primary">
         <div className="flex justify-between items-center">
-          <span className="text-lg font-semibold text-purple-900">Total Circulated Volume:</span>
-          <span className="text-2xl font-bold text-purple-900">
+          <span className="text-lg font-semibold text-vida-gray-900">Total Circulated Volume:</span>
+          <span className="text-2xl font-bold text-vida-primary">
             {formatNumber(results.totalCirculatedVolume, 1)} bbl
           </span>
         </div>

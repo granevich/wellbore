@@ -176,8 +176,8 @@ export default function StepByStepCalculation({ results }) {
             onClick={() => setAutoPlay(!autoPlay)}
             className={`flex items-center space-x-2 px-4 py-2 rounded-lg transition-colors ${
               autoPlay 
-                ? 'bg-orange-600 text-white hover:bg-orange-700' 
-                : 'bg-blue-600 text-white hover:bg-blue-700'
+                ? 'bg-vida-chart-orange text-white hover:bg-orange-700' 
+                : 'bg-vida-primary text-white hover:bg-vida-primary-dark'
             }`}
           >
             <Play className="w-4 h-4" />
@@ -203,9 +203,9 @@ export default function StepByStepCalculation({ results }) {
             {Math.round(((currentStep + 1) / steps.length) * 100)}% Complete
           </span>
         </div>
-        <div className="w-full bg-slate-200 rounded-full h-2">
+        <div className="w-full bg-vida-gray-200 rounded-full h-2">
           <div
-            className="bg-blue-600 h-2 rounded-full transition-all duration-300"
+            className="bg-vida-primary h-2 rounded-full transition-all duration-300"
             style={{ width: `${((currentStep + 1) / steps.length) * 100}%` }}
           />
         </div>
@@ -216,14 +216,14 @@ export default function StepByStepCalculation({ results }) {
         {/* Intro Step */}
         {currentStepData.type === 'intro' && (
           <div className="text-center py-8">
-            <div className="inline-flex items-center justify-center w-16 h-16 bg-blue-100 rounded-full mb-4">
-              <CheckCircle className="w-8 h-8 text-blue-600" />
+            <div className="inline-flex items-center justify-center w-16 h-16 bg-red-100 rounded-full mb-4">
+              <CheckCircle className="w-8 h-8 text-vida-primary" />
             </div>
             <h4 className="text-2xl font-bold text-slate-900 mb-3">{currentStepData.title}</h4>
             <p className="text-lg text-slate-600 mb-6">{currentStepData.description}</p>
-            <div className="bg-blue-50 border-2 border-blue-200 rounded-lg p-6 max-w-md mx-auto">
-              <p className="text-sm text-slate-600 mb-2">Formula:</p>
-              <p className="text-xl font-mono font-semibold text-blue-900">{currentStepData.formula}</p>
+            <div className="bg-red-50 border-2 border-vida-primary rounded-lg p-6 max-w-md mx-auto">
+              <p className="text-sm text-vida-gray-600 mb-2">Formula:</p>
+              <p className="text-xl font-mono font-semibold text-vida-primary">{currentStepData.formula}</p>
             </div>
             <div className="grid grid-cols-2 gap-4 max-w-md mx-auto mt-6">
               <div className="bg-slate-50 rounded-lg p-4">
@@ -267,7 +267,7 @@ export default function StepByStepCalculation({ results }) {
                     </div>
                     <div>
                       <p className="text-xs text-slate-600 mb-1">Result:</p>
-                      <p className="text-lg font-bold text-blue-900">{step.result}</p>
+                      <p className="text-lg font-bold text-vida-primary">{step.result}</p>
                     </div>
                   </div>
                 </div>
@@ -356,10 +356,10 @@ export default function StepByStepCalculation({ results }) {
               </div>
             </div>
 
-            <div className="bg-gradient-to-r from-purple-500 to-purple-600 rounded-xl p-6 text-white text-center">
+            <div className="bg-gradient-to-r from-vida-primary to-vida-primary-dark rounded-xl p-6 text-white text-center shadow-lg">
               <p className="text-lg mb-2">Total Circulated Volume</p>
               <p className="text-4xl font-bold mb-2">{formatNumber(currentStepData.grandTotal, 1)} bbl</p>
-              <p className="text-purple-100">
+              <p className="text-red-100">
                 {formatNumber(currentStepData.innerTotal, 1)} (Inner) + {formatNumber(currentStepData.outerTotal, 1)} (Outer)
               </p>
             </div>
@@ -392,7 +392,7 @@ export default function StepByStepCalculation({ results }) {
           className={`flex items-center space-x-2 px-4 py-2 rounded-lg transition-colors ${
             currentStep === steps.length - 1
               ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
-              : 'bg-blue-600 text-white hover:bg-blue-700'
+              : 'bg-vida-primary text-white hover:bg-vida-primary-dark'
           }`}
         >
           <span>Next</span>

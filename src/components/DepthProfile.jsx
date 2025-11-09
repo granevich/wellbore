@@ -76,8 +76,8 @@ export default function DepthProfile({ results }) {
           <YAxis label={{ value: 'Volume (bbl)', angle: -90, position: 'insideLeft' }} />
           <Tooltip content={<CustomTooltip />} />
           <Legend />
-          <Bar dataKey="innerVolume" name="Inner Volume" fill="#3b82f6" />
-          <Bar dataKey="outerVolume" name="Outer Volume" fill="#10b981" />
+          <Bar dataKey="innerVolume" name="Inner Volume" fill="#0066CC" />
+          <Bar dataKey="outerVolume" name="Outer Volume" fill="#00A651" />
         </BarChart>
       </ResponsiveContainer>
     </div>

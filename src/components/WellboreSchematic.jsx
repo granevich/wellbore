@@ -38,7 +38,7 @@ export default function WellboreSchematic({ results }) {
     innerDiameter: calc.innerDiameter,
     outerDiameter: calc.outerDiameter,
     volume: calc.totalVolume,
-    color: '#3b82f6',
+    color: '#0066CC',
     data: calc
   }));
 
@@ -51,7 +51,7 @@ export default function WellboreSchematic({ results }) {
     outerDiameter: calc.holeDiameter || calc.prevCasingID,
     innerDiameter: calc.currentPipeOD,
     volume: calc.volume,
-    color: calc.componentType === 'Open Hole' ? '#f59e0b' : '#10b981',
+    color: calc.componentType === 'Open Hole' ? '#FF6B35' : '#00A651',
     data: calc
   }));
 
@@ -274,15 +274,15 @@ export default function WellboreSchematic({ results }) {
             </h4>
             <div className="space-y-2 text-sm">
               <div className="flex items-center space-x-2">
-                <div className="w-4 h-4 bg-blue-500 rounded"></div>
+                <div className="w-4 h-4 rounded" style={{backgroundColor: '#0066CC'}}></div>
                 <span className="text-slate-700">Pipe/Casing</span>
               </div>
               <div className="flex items-center space-x-2">
-                <div className="w-4 h-4 bg-green-500 rounded opacity-50"></div>
+                <div className="w-4 h-4 rounded opacity-50" style={{backgroundColor: '#00A651'}}></div>
                 <span className="text-slate-700">Annulus (Casing)</span>
               </div>
               <div className="flex items-center space-x-2">
-                <div className="w-4 h-4 bg-orange-500 rounded opacity-50"></div>
+                <div className="w-4 h-4 rounded opacity-50" style={{backgroundColor: '#FF6B35'}}></div>
                 <span className="text-slate-700">Open Hole</span>
               </div>
               <div className="flex items-center space-x-2">
@@ -294,8 +294,8 @@ export default function WellboreSchematic({ results }) {
 
           {/* Hovered Segment Info */}
           {hoveredSegment && (
-            <div className="bg-blue-50 border-2 border-blue-200 rounded-lg p-4">
-              <h4 className="font-semibold text-blue-900 mb-2">{hoveredSegment.component}</h4>
+            <div className="bg-blue-50 border-2 border-vida-chart-blue rounded-lg p-4">
+              <h4 className="font-semibold text-vida-chart-blue mb-2">{hoveredSegment.component}</h4>
               <div className="space-y-1 text-sm">
                 <div className="flex justify-between">
                   <span className="text-slate-600">Type:</span>
@@ -341,10 +341,10 @@ export default function WellboreSchematic({ results }) {
                     </div>
                   </>
                 )}
-                <div className="border-t border-blue-200 mt-2 pt-2">
+                <div className="border-t border-vida-chart-blue mt-2 pt-2">
                   <div className="flex justify-between">
                     <span className="text-slate-600">Volume:</span>
-                    <span className="font-bold text-blue-900">
+                    <span className="font-bold text-vida-chart-blue">
                       {formatNumber(hoveredSegment.volume, 1)} bbl
                     </span>
                   </div>
@@ -369,7 +369,7 @@ export default function WellboreSchematic({ results }) {
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-600">Total Volume:</span>
-                <span className="font-bold text-purple-900">
+                <span className="font-bold text-vida-primary">
                   {formatNumber(results.totalCirculatedVolume, 1)} bbl
                 </span>
               </div>
@@ -380,7 +380,7 @@ export default function WellboreSchematic({ results }) {
 
       {/* Instructions */}
       <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-        <p className="text-sm text-blue-900">
+        <p className="text-sm text-vida-chart-blue">
           <strong>Tip:</strong> Hover over segments in the schematic to see detailed information about each section.
         </p>
       </div>

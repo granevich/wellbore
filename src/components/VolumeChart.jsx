@@ -3,8 +3,8 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from 'recha
 import { BarChart3 } from 'lucide-react';
 
 const COLORS = {
-  inner: '#3b82f6',
-  outer: '#10b981'
+  inner: '#0066CC', // VIDA chart blue
+  outer: '#00A651'  // VIDA chart green
 };
 
 export default function VolumeChart({ results }) {

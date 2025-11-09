@@ -63,19 +63,19 @@ export default function WellboreCalculator() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
+    <div className="min-h-screen bg-gradient-to-br from-vida-gray-50 to-vida-gray-100">
       {/* Header */}
-      <header className="bg-white shadow-sm border-b border-slate-200">
+      <header className="bg-white shadow-md border-b-4 border-vida-primary">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-3">
-              <Calculator className="w-8 h-8 text-blue-600" />
+              <Calculator className="w-8 h-8 text-vida-primary" />
               <div>
-                <h1 className="text-2xl font-bold text-slate-900">
-                  Wellbore Volume Calculator
+                <h1 className="text-2xl font-bold text-vida-gray-900">
+                  VIDA Wellbore Volume Calculator
                 </h1>
-                <p className="text-sm text-slate-600 mt-1">
-                  Calculate circulated mud volumes from geometry data
+                <p className="text-sm text-vida-gray-600 mt-1">
+                  Halliburton Cementing Operations • Volume Calculations
                 </p>
               </div>
             </div>
@@ -83,7 +83,7 @@ export default function WellboreCalculator() {
             <div className="flex items-center space-x-2">
               <button
                 onClick={() => setShowHelp(true)}
-                className="flex items-center space-x-2 px-4 py-2 bg-slate-600 text-white rounded-lg hover:bg-slate-700 transition-colors"
+                className="flex items-center space-x-2 px-4 py-2 bg-vida-gray-700 text-white rounded-lg hover:bg-vida-gray-800 transition-colors shadow-sm"
               >
                 <HelpCircle className="w-4 h-4" />
                 <span>Help</span>
@@ -92,7 +92,7 @@ export default function WellboreCalculator() {
               {results && (
                 <button
                   onClick={handleExportResults}
-                  className="flex items-center space-x-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
+                  className="flex items-center space-x-2 px-4 py-2 bg-vida-chart-green text-white rounded-lg hover:bg-green-700 transition-colors shadow-sm"
                 >
                   <Download className="w-4 h-4" />
                   <span>Export Results</span>
@@ -108,16 +108,16 @@ export default function WellboreCalculator() {
         {/* Upload Section */}
         {!geometryData && (
           <div className="bg-white rounded-xl shadow-lg p-12 text-center">
-            <Upload className="w-16 h-16 text-blue-600 mx-auto mb-4" />
-            <h2 className="text-xl font-semibold text-slate-900 mb-2">
+            <Upload className="w-16 h-16 text-vida-primary mx-auto mb-4" />
+            <h2 className="text-xl font-semibold text-vida-gray-900 mb-2">
               Upload Geometry Data
             </h2>
-            <p className="text-slate-600 mb-6">
+            <p className="text-vida-gray-600 mb-6">
               Upload a JSON file containing wellbore geometry segments
             </p>
             
             <div className="flex items-center justify-center space-x-4">
-              <label className="inline-flex items-center px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 cursor-pointer transition-colors">
+              <label className="inline-flex items-center px-6 py-3 bg-vida-primary text-white rounded-lg hover:bg-vida-primary-dark cursor-pointer transition-colors shadow-md font-semibold">
                 <Upload className="w-5 h-5 mr-2" />
                 <span>Choose File</span>
                 <input
@@ -130,7 +130,7 @@ export default function WellboreCalculator() {
               
               <button
                 onClick={() => setShowHelp(true)}
-                className="inline-flex items-center px-6 py-3 bg-slate-200 text-slate-700 rounded-lg hover:bg-slate-300 transition-colors"
+                className="inline-flex items-center px-6 py-3 bg-vida-gray-200 text-vida-gray-700 rounded-lg hover:bg-vida-gray-300 transition-colors"
               >
                 <HelpCircle className="w-5 h-5 mr-2" />
                 <span>View Documentation</span>
@@ -144,22 +144,22 @@ export default function WellboreCalculator() {
             )}
             
             <div className="mt-8 text-left max-w-2xl mx-auto">
-              <h3 className="font-semibold text-slate-900 mb-3">What you'll get:</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm text-slate-700">
+              <h3 className="font-semibold text-vida-gray-900 mb-3">What you'll get:</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm text-vida-gray-700">
                 <div className="flex items-start space-x-2">
-                  <span className="text-blue-600">✓</span>
+                  <span className="text-vida-primary font-bold">✓</span>
                   <span>Automatic volume calculations</span>
                 </div>
                 <div className="flex items-start space-x-2">
-                  <span className="text-blue-600">✓</span>
+                  <span className="text-vida-primary font-bold">✓</span>
                   <span>Step-by-step walkthrough</span>
                 </div>
                 <div className="flex items-start space-x-2">
-                  <span className="text-blue-600">✓</span>
+                  <span className="text-vida-primary font-bold">✓</span>
                   <span>Interactive wellbore schematic</span>
                 </div>
                 <div className="flex items-start space-x-2">
-                  <span className="text-blue-600">✓</span>
+                  <span className="text-vida-primary font-bold">✓</span>
                   <span>Visual charts and tables</span>
                 </div>
               </div>
@@ -172,41 +172,44 @@ export default function WellboreCalculator() {
           <div className="space-y-6">
             {/* Job Info Card */}
             <div className="bg-white rounded-xl shadow-lg p-6">
-              <h2 className="text-lg font-semibold text-slate-900 mb-4">Job Information</h2>
+              <h2 className="text-lg font-semibold text-vida-gray-900 mb-4 flex items-center">
+                <span className="w-1 h-6 bg-vida-primary mr-3 rounded"></span>
+                Job Information
+              </h2>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                  <p className="text-sm text-slate-600">Job Code</p>
-                  <p className="text-lg font-semibold text-slate-900">{results.jobInfo.jobCode}</p>
+                  <p className="text-sm text-vida-gray-600 uppercase tracking-wide">Job Code</p>
+                  <p className="text-lg font-semibold text-vida-gray-900">{results.jobInfo.jobCode}</p>
                 </div>
                 <div>
-                  <p className="text-sm text-slate-600">Job Name</p>
-                  <p className="text-lg font-semibold text-slate-900">{results.jobInfo.jobName}</p>
+                  <p className="text-sm text-vida-gray-600 uppercase tracking-wide">Job Name</p>
+                  <p className="text-lg font-semibold text-vida-gray-900">{results.jobInfo.jobName}</p>
                 </div>
                 <div>
-                  <p className="text-sm text-slate-600">Well Number</p>
-                  <p className="text-lg font-semibold text-slate-900">{results.jobInfo.wellNumber}</p>
+                  <p className="text-sm text-vida-gray-600 uppercase tracking-wide">Well Number</p>
+                  <p className="text-lg font-semibold text-vida-gray-900">{results.jobInfo.wellNumber}</p>
                 </div>
               </div>
             </div>
 
             {/* Summary Cards */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl shadow-lg p-6 text-white">
-                <p className="text-blue-100 text-sm font-medium mb-2">Total Inner Volume</p>
-                <p className="text-3xl font-bold">{formatNumber(results.totalInnerVolume, 1)} bbl</p>
+              <div className="bg-gradient-to-br from-vida-chart-blue to-blue-700 rounded-xl shadow-lg p-6 text-white border-l-4 border-blue-300">
+                <p className="text-blue-100 text-xs font-semibold uppercase tracking-wide mb-2">Total Inner Volume</p>
+                <p className="text-4xl font-bold">{formatNumber(results.totalInnerVolume, 1)} <span className="text-xl">bbl</span></p>
                 <p className="text-blue-100 text-sm mt-2">{formatNumber(results.innerPercentage, 1)}% of total</p>
               </div>
               
-              <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-xl shadow-lg p-6 text-white">
-                <p className="text-green-100 text-sm font-medium mb-2">Total Outer Volume</p>
-                <p className="text-3xl font-bold">{formatNumber(results.totalOuterVolume, 1)} bbl</p>
+              <div className="bg-gradient-to-br from-vida-chart-green to-green-700 rounded-xl shadow-lg p-6 text-white border-l-4 border-green-300">
+                <p className="text-green-100 text-xs font-semibold uppercase tracking-wide mb-2">Total Outer Volume</p>
+                <p className="text-4xl font-bold">{formatNumber(results.totalOuterVolume, 1)} <span className="text-xl">bbl</span></p>
                 <p className="text-green-100 text-sm mt-2">{formatNumber(results.outerPercentage, 1)}% of total</p>
               </div>
               
-              <div className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl shadow-lg p-6 text-white">
-                <p className="text-purple-100 text-sm font-medium mb-2">Total Circulated Volume</p>
-                <p className="text-3xl font-bold">{formatNumber(results.totalCirculatedVolume, 1)} bbl</p>
-                <p className="text-purple-100 text-sm mt-2">Inner + Outer</p>
+              <div className="bg-gradient-to-br from-vida-primary to-vida-primary-dark rounded-xl shadow-lg p-6 text-white border-l-4 border-red-300">
+                <p className="text-red-100 text-xs font-semibold uppercase tracking-wide mb-2">Total Circulated Volume</p>
+                <p className="text-4xl font-bold">{formatNumber(results.totalCirculatedVolume, 1)} <span className="text-xl">bbl</span></p>
+                <p className="text-red-100 text-sm mt-2">Inner + Outer</p>
               </div>
             </div>
 
@@ -233,7 +236,7 @@ export default function WellboreCalculator() {
                   setResults(null);
                   setError(null);
                 }}
-                className="px-6 py-3 bg-slate-600 text-white rounded-lg hover:bg-slate-700 transition-colors"
+                className="px-6 py-3 bg-vida-gray-700 text-white rounded-lg hover:bg-vida-gray-800 transition-colors shadow-md font-semibold"
               >
                 Upload New File
               </button>
@@ -243,10 +246,10 @@ export default function WellboreCalculator() {
       </main>
 
       {/* Footer */}
-      <footer className="mt-12 py-6 border-t border-slate-200 bg-white">
+      <footer className="mt-12 py-6 border-t-4 border-vida-primary bg-white shadow-inner">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <p className="text-center text-sm text-slate-600">
-            Wellbore Volume Calculator • Based on VIDA cementing operations formulas
+          <p className="text-center text-sm text-vida-gray-600">
+            <span className="font-bold text-vida-primary">Halliburton VIDA</span> Wellbore Volume Calculator • Cementing Operations
           </p>
         </div>
       </footer>

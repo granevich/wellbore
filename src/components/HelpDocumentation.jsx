@@ -33,7 +33,7 @@ export default function HelpDocumentation({ isOpen, onClose }) {
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-slate-200">
           <div className="flex items-center space-x-3">
-            <BookOpen className="w-6 h-6 text-blue-600" />
+            <BookOpen className="w-6 h-6 text-vida-primary" />
             <h2 className="text-2xl font-bold text-slate-900">Documentation</h2>
           </div>
           <button
@@ -54,7 +54,7 @@ export default function HelpDocumentation({ isOpen, onClose }) {
                 onClick={() => setActiveDoc(doc.id)}
                 className={`flex items-center space-x-2 px-6 py-4 border-b-2 transition-colors ${
                   activeDoc === doc.id
-                    ? 'border-blue-600 text-blue-900 bg-white font-semibold'
+                    ? 'border-vida-primary text-vida-gray-900 bg-white font-semibold'
                     : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100'
                 }`}
               >
