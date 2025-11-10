@@ -3,6 +3,7 @@
  * Based on production formulas from VIDA cementing operations
  */
 
+// Conversion constant: 1 bbl = 1029.4 in³/ft (industry standard for wellbore volume calculations)
 const CAPACITY_CONSTANT = 1029.4;
 
 /**
@@ -193,7 +194,9 @@ export function calculateCirculatedVolume(segments) {
       // Calculate with the correct pipe OD for this depth range
       const pipeOD = inner.OuterDiameter;
       let calc;
-      if (outerSeg.ComponentType === "Casing") {
+      if (outerSeg.ComponentType === "Casing" || 
+          outerSeg.ComponentType === "Casing/Liner" || 
+          outerSeg.ComponentType === "Liner") {
         calc = calculateAnnulusInCasing(subSegment, pipeOD);
       } else if (outerSeg.ComponentType === "Open Hole") {
         calc = calculateAnnulusInOpenHole(subSegment, pipeOD);
@@ -211,6 +214,18 @@ export function calculateCirculatedVolume(segments) {
   
   const totalCirculatedVolume = totalInnerVolume + totalOuterVolume;
   
+  // Calculate depth coverage for validation and debugging
+  const depthCoverage = {
+    innerDepthRange: innerSegments.length > 0 ? {
+      top: Math.min(...innerSegments.map(s => s.TopMeasuredDepth)),
+      bottom: Math.max(...innerSegments.map(s => s.BottomMeasuredDepth))
+    } : null,
+    outerDepthRange: outerSegments.length > 0 ? {
+      top: Math.min(...outerSegments.map(s => s.TopMeasuredDepth)),
+      bottom: Math.max(...outerSegments.map(s => s.BottomMeasuredDepth))
+    } : null
+  };
+  
   // Extract job info
   const jobInfo = segments[0] ? {
     jobCode: segments[0].JobCode,
@@ -220,13 +235,14 @@ export function calculateCirculatedVolume(segments) {
   
   return {
     jobInfo,
+    depthCoverage,
     innerCalculations,
     outerCalculations,
     totalInnerVolume,
     totalOuterVolume,
     totalCirculatedVolume,
-    innerPercentage: (totalInnerVolume / totalCirculatedVolume) * 100,
-    outerPercentage: (totalOuterVolume / totalCirculatedVolume) * 100
+    innerPercentage: totalCirculatedVolume > 0 ? (totalInnerVolume / totalCirculatedVolume) * 100 : 0,
+    outerPercentage: totalCirculatedVolume > 0 ? (totalOuterVolume / totalCirculatedVolume) * 100 : 0
   };
 }
 
@@ -237,5 +253,6 @@ export function calculateCirculatedVolume(segments) {
  * @returns {string} Formatted number
  */
 export function formatNumber(value, decimals = 1) {
-  return value.toFixed(decimals);
+  if (value == null || isNaN(value)) return '0';
+  return Number(value).toFixed(decimals);
 }
