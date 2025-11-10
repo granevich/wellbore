@@ -232,33 +232,38 @@ export default function StepByStepCalculation({ results }) {
   }, [autoPlay, currentStep]);
 
   return (
-    <Card className="bg-gradient-to-r from-vida-gray-900 via-vida-gray-800 to-vida-gray-900 border-2 border-vida-primary shadow-2xl">
-      <div className="flex items-center justify-between mb-6">
-        <h3 className="text-xl font-bold text-white">Step-by-Step Calculation</h3>
+    <Card className="bg-gradient-to-br from-vida-gray-800 to-vida-gray-900 border-2 border-vida-primary shadow-2xl">
+      <div className="flex items-center justify-between mb-3 pb-3 border-b border-white border-opacity-20">
+        <h3 className="text-lg font-bold text-white flex items-center gap-2">
+          <i className="pi pi-chart-line text-vida-primary"></i>
+          Step-by-Step Calculation
+        </h3>
         <div className="flex items-center gap-2">
           <Button
             label={autoPlay ? 'Pause' : 'Auto Play'}
             icon="pi pi-play"
             onClick={() => setAutoPlay(!autoPlay)}
-            className={autoPlay ? 'p-button-warning' : ''}
+            className={`p-button-sm ${autoPlay ? 'p-button-warning' : ''}`}
+            size="small"
           />
           <Button
             icon="pi pi-refresh"
             onClick={reset}
-            className="p-button-secondary"
+            className="p-button-secondary p-button-sm"
             tooltip="Reset"
+            size="small"
           />
         </div>
       </div>
 
       {/* Progress Bar */}
-      <div className="mb-6">
-        <div className="flex items-center justify-between mb-2">
-          <span className="text-sm font-medium text-slate-700">
+      <div className="mb-3">
+        <div className="flex items-center justify-between mb-1">
+          <span className="text-xs font-semibold text-white uppercase tracking-wide">
             Step {currentStep + 1} of {steps.length}
           </span>
-          <span className="text-sm text-slate-600">
-            {Math.round(((currentStep + 1) / steps.length) * 100)}% Complete
+          <span className="text-xs font-semibold text-vida-primary">
+            {Math.round(((currentStep + 1) / steps.length) * 100)}%
           </span>
         </div>
         <ProgressBar 
@@ -268,27 +273,27 @@ export default function StepByStepCalculation({ results }) {
       </div>
 
       {/* Step Content */}
-      <div className="min-h-[400px]">
+      <div className="min-h-[300px]">
         {/* Intro Step */}
         {currentStepData.type === 'intro' && (
-          <div className="text-center py-8">
-            <div className="inline-flex items-center justify-center w-16 h-16 bg-red-100 rounded-full mb-4">
-              <CheckCircle className="w-8 h-8 text-vida-primary" />
+          <div className="text-center py-4">
+            <div className="inline-flex items-center justify-center w-12 h-12 bg-vida-primary bg-opacity-20 rounded-full mb-3 border-2 border-vida-primary">
+              <CheckCircle className="w-6 h-6 text-vida-primary" />
             </div>
-            <h4 className="text-2xl font-bold text-slate-900 mb-3">{currentStepData.title}</h4>
-            <p className="text-lg text-slate-600 mb-6">{currentStepData.description}</p>
-            <div className="bg-red-50 border-2 border-vida-primary rounded-lg p-6 max-w-md mx-auto">
-              <p className="text-sm text-vida-gray-600 mb-2">Formula:</p>
-              <p className="text-xl font-mono font-semibold text-vida-primary">{currentStepData.formula}</p>
+            <h4 className="text-xl font-bold text-white mb-2">{currentStepData.title}</h4>
+            <p className="text-sm text-vida-gray-300 mb-4">{currentStepData.description}</p>
+            <div className="bg-white bg-opacity-10 border-2 border-vida-primary rounded-lg p-3 max-w-md mx-auto backdrop-blur-sm">
+              <p className="text-xs text-vida-gray-300 mb-1 font-semibold uppercase tracking-wide">Formula:</p>
+              <p className="text-lg font-mono font-semibold text-vida-primary">{currentStepData.formula}</p>
             </div>
-            <div className="grid grid-cols-2 gap-4 max-w-md mx-auto mt-6">
-              <div className="bg-slate-50 rounded-lg p-4">
-                <p className="text-sm text-slate-600">Inner Segments</p>
-                <p className="text-2xl font-bold text-slate-900">{currentStepData.data.innerCount}</p>
+            <div className="grid grid-cols-2 gap-3 max-w-md mx-auto mt-4">
+              <div className="bg-white bg-opacity-10 rounded-lg p-3 backdrop-blur-sm border border-white border-opacity-20">
+                <p className="text-xs text-vida-gray-300 font-semibold uppercase tracking-wide">Inner Segments</p>
+                <p className="text-xl font-bold text-white">{currentStepData.data.innerCount}</p>
               </div>
-              <div className="bg-slate-50 rounded-lg p-4">
-                <p className="text-sm text-slate-600">Outer Segments</p>
-                <p className="text-2xl font-bold text-slate-900">{currentStepData.data.outerCount}</p>
+              <div className="bg-white bg-opacity-10 rounded-lg p-3 backdrop-blur-sm border border-white border-opacity-20">
+                <p className="text-xs text-vida-gray-300 font-semibold uppercase tracking-wide">Outer Segments</p>
+                <p className="text-xl font-bold text-white">{currentStepData.data.outerCount}</p>
               </div>
             </div>
           </div>
@@ -297,74 +302,70 @@ export default function StepByStepCalculation({ results }) {
         {/* Inner/Outer Calculation Steps */}
         {(currentStepData.type === 'inner' || currentStepData.type === 'outer') && (
           <div>
-            <div className={`${
-              currentStepData.type === 'inner' ? 'bg-blue-50 border-blue-200' : 'bg-green-50 border-green-200'
-            } border-2 rounded-lg p-4 mb-6`}>
-              <h4 className="text-lg font-bold text-slate-900 mb-2">{currentStepData.title}</h4>
-              <p className="text-slate-700 mb-2">{currentStepData.description}</p>
+            <div className="bg-white bg-opacity-10 border-l-4 border-vida-primary rounded-lg p-3 mb-3 backdrop-blur-sm">
+              <div className="flex items-center justify-between mb-2">
+                <h4 className="text-base font-bold text-white">{currentStepData.title}</h4>
+                <span className={`px-2 py-0.5 rounded text-xs font-bold uppercase tracking-wide ${
+                  currentStepData.type === 'inner' ? 'bg-blue-600 text-white' : 'bg-green-600 text-white'
+                }`}>
+                  {currentStepData.component}
+                </span>
+              </div>
               
               {/* Segment explanation */}
               {currentStepData.segmentExplanation && (
-                <div className="bg-white border-l-4 border-yellow-400 p-3 mb-3 rounded">
-                  <p className="text-sm text-slate-700">
-                    <span className="font-semibold text-yellow-700">Why this segment? </span>
-                    {currentStepData.segmentExplanation}
-                  </p>
+                <div className="bg-yellow-500 bg-opacity-20 border-l-2 border-yellow-400 p-2 mb-2 rounded text-xs">
+                  <span className="font-semibold text-yellow-400">💡 </span>
+                  <span className="text-white">{currentStepData.segmentExplanation}</span>
                 </div>
               )}
               
-              <div className="flex items-center space-x-4 text-sm text-slate-600">
-                <span className="bg-gray-100 px-2 py-1 rounded border border-gray-300">
-                  <strong>Component:</strong> {currentStepData.component}
-                  <span className="ml-1 text-xs text-gray-500">(from data)</span>
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="bg-white bg-opacity-10 px-2 py-1 rounded border border-white border-opacity-30">
+                  <strong className="text-vida-gray-300">Depth:</strong> <span className="text-white">{currentStepData.depth}</span>
                 </span>
                 {currentStepData.innerString && (
-                  <span className="bg-gray-100 px-2 py-1 rounded border border-gray-300">
-                    <strong>Inner String:</strong> {currentStepData.innerString}
-                    <span className="ml-1 text-xs text-gray-500">(from data)</span>
+                  <span className="bg-white bg-opacity-10 px-2 py-1 rounded border border-white border-opacity-30">
+                    <strong className="text-vida-gray-300">Inner:</strong> <span className="text-white">{currentStepData.innerString}</span>
                   </span>
                 )}
-                <span className="bg-gray-100 px-2 py-1 rounded border border-gray-300">
-                  <strong>Depth:</strong> {currentStepData.depth}
-                  <span className="ml-1 text-xs text-gray-500">(from data)</span>
-                </span>
               </div>
             </div>
 
-            <div className="space-y-4">
+            <div className="space-y-2">
               {currentStepData.steps.map((step, idx) => (
-                <div key={idx} className="bg-slate-50 rounded-lg p-4 border-l-4 border-slate-400">
-                  <p className="font-semibold text-slate-900 mb-2">{step.label}</p>
+                <div key={idx} className="bg-white bg-opacity-5 rounded-lg p-2 border border-white border-opacity-20 shadow-sm hover:bg-opacity-10 transition-all">
+                  <p className="font-bold text-white text-sm mb-2 uppercase tracking-wide">{step.label}</p>
                   
                   {/* Step explanation */}
                   {step.explanation && (
-                    <div className="bg-blue-50 border border-blue-200 rounded p-2 mb-3">
-                      <p className="text-xs text-blue-800">
-                        <span className="font-semibold">ℹ️ Explanation: </span>
+                    <div className="bg-blue-500 bg-opacity-20 border-l-2 border-blue-400 rounded p-1.5 mb-2">
+                      <p className="text-xs text-white">
+                        <span className="font-semibold text-blue-400">ℹ️ </span>
                         {step.explanation}
                       </p>
                     </div>
                   )}
                   
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
                     <div>
-                      <p className="text-xs text-slate-600 mb-1">Formula:</p>
-                      <p className="text-sm font-mono text-slate-800">{step.formula}</p>
+                      <p className="text-xs text-vida-gray-300 mb-0.5 font-semibold uppercase tracking-wide">Formula:</p>
+                      <p className="text-xs font-mono text-white bg-white bg-opacity-5 px-2 py-1 rounded">{step.formula}</p>
                     </div>
                     <div>
-                      <p className="text-xs text-slate-600 mb-1">Calculation:</p>
-                      <p className="text-sm font-mono text-slate-800">{step.calculation}</p>
+                      <p className="text-xs text-vida-gray-300 mb-0.5 font-semibold uppercase tracking-wide">Calculation:</p>
+                      <p className="text-xs font-mono text-white bg-white bg-opacity-5 px-2 py-1 rounded">{step.calculation}</p>
                     </div>
                     <div>
-                      <div className="flex items-center gap-2 mb-1">
-                        <p className="text-xs text-slate-600">Result:</p>
-                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-purple-100 text-purple-800">
-                          🧮 Calculated
+                      <div className="flex items-center gap-1 mb-0.5">
+                        <p className="text-xs text-vida-gray-300 font-semibold uppercase tracking-wide">Result:</p>
+                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-bold bg-purple-600 text-white">
+                          🧮
                         </span>
                       </div>
                       <Tooltip target={`.result-tooltip-${currentStep}-${idx}`} position="top" className="text-xs max-w-md" />
                       <p 
-                        className={`result-tooltip-${currentStep}-${idx} text-lg font-bold text-vida-primary bg-purple-50 px-2 py-1 rounded border-2 border-purple-200 cursor-help`}
+                        className={`result-tooltip-${currentStep}-${idx} text-base font-bold text-vida-primary bg-white bg-opacity-10 px-2 py-1 rounded border-2 border-vida-primary cursor-help`}
                         data-pr-tooltip={step.tooltip}
                       >
                         {step.result}
@@ -375,23 +376,23 @@ export default function StepByStepCalculation({ results }) {
               ))}
 
               {currentStepData.shoeTrack && (
-                <div className="bg-orange-50 rounded-lg p-4 border-l-4 border-orange-400">
-                  <p className="font-semibold text-slate-900 mb-2">{currentStepData.shoeTrack.label}</p>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="bg-orange-500 bg-opacity-20 rounded-lg p-2 border border-orange-400">
+                  <p className="font-bold text-white text-sm mb-2 uppercase tracking-wide">{currentStepData.shoeTrack.label}</p>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                     <div>
-                      <p className="text-xs text-slate-600 mb-1">Formula:</p>
-                      <p className="text-sm font-mono text-slate-800">{currentStepData.shoeTrack.formula}</p>
+                      <p className="text-xs text-vida-gray-300 mb-0.5 font-semibold uppercase tracking-wide">Formula:</p>
+                      <p className="text-xs font-mono text-white bg-white bg-opacity-5 px-2 py-1 rounded">{currentStepData.shoeTrack.formula}</p>
                     </div>
                     <div>
-                      <div className="flex items-center gap-2 mb-1">
-                        <p className="text-xs text-slate-600">Result:</p>
-                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-purple-100 text-purple-800">
-                          🧮 Calculated
+                      <div className="flex items-center gap-1 mb-0.5">
+                        <p className="text-xs text-vida-gray-300 font-semibold uppercase tracking-wide">Result:</p>
+                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-bold bg-purple-600 text-white">
+                          🧮
                         </span>
                       </div>
                       <Tooltip target=".shoetrack-result-tooltip" position="top" className="text-xs max-w-md" />
                       <p 
-                        className="shoetrack-result-tooltip text-lg font-bold text-orange-900 bg-purple-50 px-2 py-1 rounded border-2 border-purple-200 cursor-help"
+                        className="shoetrack-result-tooltip text-base font-bold text-orange-400 bg-white bg-opacity-10 px-2 py-1 rounded border-2 border-orange-400 cursor-help"
                         data-pr-tooltip={currentStepData.shoeTrack.tooltip}
                       >
                         {currentStepData.shoeTrack.result}
@@ -401,19 +402,17 @@ export default function StepByStepCalculation({ results }) {
                 </div>
               )}
 
-              <div className={`${
-                currentStepData.type === 'inner' ? 'bg-blue-100 border-blue-300' : 'bg-green-100 border-green-300'
-              } border-2 rounded-lg p-4`}>
+              <div className="bg-gradient-to-r from-vida-primary to-vida-primary-dark rounded-lg p-3 mt-2 shadow-lg">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <span className="text-lg font-semibold text-slate-900">Segment Total Volume:</span>
-                    <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-bold bg-purple-600 text-white shadow-lg">
-                      🧮 CALCULATED VALUE
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-bold text-white uppercase tracking-wide">Segment Total:</span>
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-white text-vida-primary">
+                      🧮
                     </span>
                   </div>
                   <Tooltip target=".segment-total-tooltip" position="top" className="text-xs max-w-md" />
                   <span 
-                    className="segment-total-tooltip text-2xl font-bold text-slate-900 bg-purple-50 px-4 py-2 rounded-lg border-4 border-purple-300 shadow-md cursor-help"
+                    className="segment-total-tooltip text-xl font-bold text-white bg-white bg-opacity-20 px-3 py-1 rounded border-2 border-white cursor-help"
                     data-pr-tooltip={`Sum of all ${currentStepData.type === 'inner' ? 'pipe' : 'annular'} volumes in this segment. Calculated by adding all step results together: ${formatNumber(currentStepData.total, 1)} bbl`}
                   >
                     {formatNumber(currentStepData.total, 1)} bbl
@@ -427,35 +426,35 @@ export default function StepByStepCalculation({ results }) {
         {/* Summary Step */}
         {currentStepData.type === 'summary' && (
           <div>
-            <div className="text-center mb-6">
-              <div className="inline-flex items-center justify-center w-16 h-16 bg-green-100 rounded-full mb-4">
-                <CheckCircle className="w-8 h-8 text-green-600" />
+            <div className="text-center mb-3">
+              <div className="inline-flex items-center justify-center w-12 h-12 bg-green-600 bg-opacity-20 rounded-full mb-2 border-2 border-green-500">
+                <CheckCircle className="w-6 h-6 text-green-500" />
               </div>
-              <h4 className="text-2xl font-bold text-slate-900 mb-2">{currentStepData.title}</h4>
-              <p className="text-lg text-slate-600">{currentStepData.description}</p>
+              <h4 className="text-xl font-bold text-white mb-1">{currentStepData.title}</h4>
+              <p className="text-sm text-vida-gray-300">{currentStepData.description}</p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-              <div className="bg-blue-50 rounded-lg p-6">
-                <h5 className="text-lg font-semibold text-blue-900 mb-4">Inner Geometry</h5>
-                <div className="space-y-2">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
+              <div className="bg-white bg-opacity-10 rounded-lg p-3 backdrop-blur-sm border-l-4 border-blue-500">
+                <h5 className="text-sm font-bold text-white mb-2 uppercase tracking-wide">Inner Geometry</h5>
+                <div className="space-y-1">
                   {currentStepData.breakdown.inner.map((item, idx) => (
-                    <div key={idx} className="flex justify-between items-center">
-                      <span className="text-sm text-slate-700">{item.name}</span>
-                      <span className="font-semibold text-slate-900">{formatNumber(item.volume, 1)} bbl</span>
+                    <div key={idx} className="flex justify-between items-center text-xs">
+                      <span className="text-vida-gray-300">{item.name}</span>
+                      <span className="font-bold text-white">{formatNumber(item.volume, 1)} bbl</span>
                     </div>
                   ))}
-                  <div className="border-t-2 border-blue-200 pt-2 mt-2">
+                  <div className="border-t-2 border-blue-500 pt-1.5 mt-1.5">
                     <div className="flex justify-between items-center">
-                      <div className="flex items-center gap-2">
-                        <span className="font-semibold text-blue-900">Total Inner:</span>
-                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-purple-100 text-purple-800">
-                          🧮 Calculated
+                      <div className="flex items-center gap-1">
+                        <span className="text-xs font-bold text-white uppercase">Total:</span>
+                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-bold bg-purple-600 text-white">
+                          🧮
                         </span>
                       </div>
                       <Tooltip target=".inner-total-tooltip" position="top" className="text-xs max-w-md" />
                       <span 
-                        className="inner-total-tooltip text-xl font-bold text-blue-900 bg-purple-50 px-3 py-1 rounded border-2 border-purple-300 cursor-help"
+                        className="inner-total-tooltip text-base font-bold text-blue-400 bg-white bg-opacity-10 px-2 py-1 rounded border-2 border-blue-400 cursor-help"
                         data-pr-tooltip={`Sum of all inner geometry volumes: ${currentStepData.breakdown.inner.map(i => `${i.name} (${formatNumber(i.volume, 1)} bbl)`).join(' + ')} = ${formatNumber(currentStepData.innerTotal, 1)} bbl`}
                       >
                         {formatNumber(currentStepData.innerTotal, 1)} bbl
@@ -465,26 +464,26 @@ export default function StepByStepCalculation({ results }) {
                 </div>
               </div>
 
-              <div className="bg-green-50 rounded-lg p-6">
-                <h5 className="text-lg font-semibold text-green-900 mb-4">Outer Geometry</h5>
-                <div className="space-y-2">
+              <div className="bg-white bg-opacity-10 rounded-lg p-3 backdrop-blur-sm border-l-4 border-green-500">
+                <h5 className="text-sm font-bold text-white mb-2 uppercase tracking-wide">Outer Geometry</h5>
+                <div className="space-y-1">
                   {currentStepData.breakdown.outer.map((item, idx) => (
-                    <div key={idx} className="flex justify-between items-center">
-                      <span className="text-sm text-slate-700">{item.name}</span>
-                      <span className="font-semibold text-slate-900">{formatNumber(item.volume, 1)} bbl</span>
+                    <div key={idx} className="flex justify-between items-center text-xs">
+                      <span className="text-vida-gray-300">{item.name}</span>
+                      <span className="font-bold text-white">{formatNumber(item.volume, 1)} bbl</span>
                     </div>
                   ))}
-                  <div className="border-t-2 border-green-200 pt-2 mt-2">
+                  <div className="border-t-2 border-green-500 pt-1.5 mt-1.5">
                     <div className="flex justify-between items-center">
-                      <div className="flex items-center gap-2">
-                        <span className="font-semibold text-green-900">Total Outer:</span>
-                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-purple-100 text-purple-800">
-                          🧮 Calculated
+                      <div className="flex items-center gap-1">
+                        <span className="text-xs font-bold text-white uppercase">Total:</span>
+                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-bold bg-purple-600 text-white">
+                          🧮
                         </span>
                       </div>
                       <Tooltip target=".outer-total-tooltip" position="top" className="text-xs max-w-md" />
                       <span 
-                        className="outer-total-tooltip text-xl font-bold text-green-900 bg-purple-50 px-3 py-1 rounded border-2 border-purple-300 cursor-help"
+                        className="outer-total-tooltip text-base font-bold text-green-400 bg-white bg-opacity-10 px-2 py-1 rounded border-2 border-green-400 cursor-help"
                         data-pr-tooltip={`Sum of all outer geometry (annular) volumes: ${currentStepData.breakdown.outer.map(o => `${o.name} (${formatNumber(o.volume, 1)} bbl)`).join(' + ')} = ${formatNumber(currentStepData.outerTotal, 1)} bbl`}
                       >
                         {formatNumber(currentStepData.outerTotal, 1)} bbl
@@ -495,21 +494,22 @@ export default function StepByStepCalculation({ results }) {
               </div>
             </div>
 
-            <div className="bg-gradient-to-r from-vida-primary to-vida-primary-dark rounded-xl p-6 text-white text-center shadow-lg border-4 border-purple-400">
-              <div className="flex items-center justify-center gap-3 mb-2">
-                <p className="text-lg">Total Circulated Volume</p>
-                <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-bold bg-purple-600 text-white shadow-lg animate-pulse">
-                  🧮 FINAL CALCULATED VALUE
+            <div className="bg-gradient-to-r from-vida-primary to-vida-primary-dark rounded-lg p-4 text-white text-center shadow-2xl border-2 border-vida-primary">
+              <div className="flex items-center justify-center gap-2 mb-2">
+                <i className="pi pi-check-circle text-white text-lg"></i>
+                <p className="text-sm font-bold uppercase tracking-wide">Total Circulated Volume</p>
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-white text-vida-primary animate-pulse">
+                  🧮 FINAL
                 </span>
               </div>
               <Tooltip target=".grand-total-tooltip" position="top" className="text-xs max-w-md" />
               <div 
-                className="grand-total-tooltip bg-white bg-opacity-20 rounded-lg p-4 mb-2 cursor-help"
+                className="grand-total-tooltip bg-white bg-opacity-20 rounded-lg p-3 mb-2 cursor-help border-2 border-white border-opacity-30"
                 data-pr-tooltip={`Final calculated total: Inner Volume (${formatNumber(currentStepData.innerTotal, 1)} bbl) + Outer Volume (${formatNumber(currentStepData.outerTotal, 1)} bbl) = ${formatNumber(currentStepData.grandTotal, 1)} bbl. This is the total circulated mud volume for the wellbore.`}
               >
-                <p className="text-5xl font-bold">{formatNumber(currentStepData.grandTotal, 1)} bbl</p>
+                <p className="text-4xl font-bold">{formatNumber(currentStepData.grandTotal, 1)} bbl</p>
               </div>
-              <p className="text-red-100">
+              <p className="text-xs text-white text-opacity-90 font-medium">
                 {formatNumber(currentStepData.innerTotal, 1)} (Inner) + {formatNumber(currentStepData.outerTotal, 1)} (Outer)
               </p>
             </div>
