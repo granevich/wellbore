@@ -7,6 +7,33 @@ export default function WellboreSchematic({ results }) {
   const [highlightedComponentType, setHighlightedComponentType] = useState(null);
   const [highlightedSpecialSection, setHighlightedSpecialSection] = useState(null); // 'shoetrack' or 'rathole'
 
+  // Slurry states
+  const [slurryStages, setSlurryStages] = useState([]); // Array of {type, name, volume, color, bottomDepth, topDepth, length}
+  const [slurryInput, setSlurryInput] = useState({ type: 'Spacer', name: '', volume: '' });
+  const [hoveredSlurryStage, setHoveredSlurryStage] = useState(null);
+  const [isAnimating, setIsAnimating] = useState(false);
+  const [animationProgress, setAnimationProgress] = useState(0);
+
+  // Popup state for click-to-show info
+  const [popupInfo, setPopupInfo] = useState(null); // { type: 'segment' | 'slurry', data: object, x: number, y: number }
+
+  // Handle click on segment or slurry
+  const handleElementClick = (e, type, data) => {
+    e.stopPropagation();
+    const rect = e.currentTarget.getBoundingClientRect();
+    setPopupInfo({
+      type,
+      data,
+      x: e.clientX,
+      y: e.clientY
+    });
+  };
+
+  // Close popup
+  const closePopup = () => {
+    setPopupInfo(null);
+  };
+
   // Find max depth for scaling
   const maxDepth = Math.max(
     ...results.innerCalculations.map(c => c.bottomDepth),
@@ -137,9 +164,193 @@ export default function WellboreSchematic({ results }) {
   const hasShoeTrack = innerSegments.some(s => s.hasShoeTrack);
   const hasRathole = outerSegments.some(s => s.hasRathole);
 
+  // Fixed colors for each slurry type
+  const slurryTypeColors = {
+    'Spacer': '#10B981',      // Emerald Green
+    'Cement': '#8B4513',      // SaddleBrown
+    'Fluid Displacement': '#3B82F6', // Blue
+    'Mud': '#92400E'          // Dark Brown
+  };
+
+  const getSlurryColor = (type) => {
+    return slurryTypeColors[type] || '#808080'; // Default gray if type not found
+  };
+
+  // Calculate slurry positions based on bottom-up filling in annulus
+  // Newest slurries go on bottom, pushing older ones up
+  const calculateSlurryPositions = (stages) => {
+    if (!stages || stages.length === 0) return [];
+
+    // Sort outer segments by depth (bottom to top)
+    const sortedOuterSegments = [...outerSegments].sort((a, b) => b.bottomDepth - a.bottomDepth);
+
+    const stagesWithPositions = [];
+
+    // Start from the deepest point
+    let currentDepth = maxDepth;
+
+    // Process stages in REVERSE order (newest first, they go on bottom)
+    for (let stageIdx = stages.length - 1; stageIdx >= 0; stageIdx--) {
+      const stage = stages[stageIdx];
+      let stageVolume = stage.volume;
+      const stageBottomDepth = currentDepth;
+      let segmentIndex = 0;
+
+      // Fill upward through segments
+      while (stageVolume > 0.001 && segmentIndex < sortedOuterSegments.length) {
+        const segment = sortedOuterSegments[segmentIndex];
+
+        // Calculate capacity per foot for this segment
+        const outerDiameterSq = Math.pow(segment.outerDiameter / 12, 2); // Convert to feet
+        const innerDiameterSq = Math.pow(segment.innerDiameter / 12, 2);
+        const annularArea = Math.PI / 4 * (outerDiameterSq - innerDiameterSq); // sq ft
+        const capacityPerFoot = annularArea / 5.615; // bbl/ft (convert cu ft to bbl)
+
+        // Determine how much of this segment we can fill
+        const segmentTop = segment.topDepth;
+        const segmentBottom = segment.bottomDepth;
+
+        // Available height in this segment (from current depth upward)
+        const availableHeight = Math.min(currentDepth, segmentBottom) - segmentTop;
+
+        if (availableHeight <= 0) {
+          segmentIndex++;
+          continue;
+        }
+
+        const segmentCapacity = capacityPerFoot * availableHeight;
+
+        if (stageVolume <= segmentCapacity) {
+          // This segment can hold the remaining volume
+          const heightUsed = stageVolume / capacityPerFoot;
+          currentDepth = currentDepth - heightUsed;
+          stageVolume = 0;
+        } else {
+          // Fill this segment completely and move to next
+          currentDepth = segmentTop;
+          stageVolume -= segmentCapacity;
+          segmentIndex++;
+        }
+      }
+
+      const stageTopDepth = currentDepth;
+      const stageLength = stageBottomDepth - stageTopDepth;
+
+      // Store at the beginning so final array is in original order
+      stagesWithPositions.unshift({
+        ...stage,
+        bottomDepth: stageBottomDepth,
+        topDepth: stageTopDepth,
+        length: stageLength,
+        color: stage.color || getSlurryColor(stage.type, stageIdx)
+      });
+    }
+
+    return stagesWithPositions;
+  };
+
+  // Add slurry handler with animation
+  const handleAddSlurry = () => {
+    const type = slurryInput.type;
+    const name = slurryInput.name.trim();
+    const volume = parseFloat(slurryInput.volume);
+
+    if (!type || !volume || volume <= 0) {
+      alert('Please enter valid slurry type and volume');
+      return;
+    }
+
+    if (!name) {
+      alert('Please enter a slurry name');
+      return;
+    }
+
+    // Start animation
+    setIsAnimating(true);
+    setAnimationProgress(0);
+
+    // Animate progress from 0 to 100 over 2 seconds
+    const animationDuration = 2000; // 2 seconds
+    const frameRate = 60; // 60 fps
+    const totalFrames = (animationDuration / 1000) * frameRate;
+    let currentFrame = 0;
+
+    const animationInterval = setInterval(() => {
+      currentFrame++;
+      const progress = (currentFrame / totalFrames) * 100;
+      setAnimationProgress(progress);
+
+      if (currentFrame >= totalFrames) {
+        clearInterval(animationInterval);
+        setIsAnimating(false);
+        setAnimationProgress(0);
+
+        // After animation completes, update the slurry stages
+        // Check if the last stage has the same type AND name (consecutive same slurry)
+        const lastStageIndex = slurryStages.length - 1;
+        const lastStage = slurryStages[lastStageIndex];
+        const isSameSlurry = lastStage && lastStage.type === type && lastStage.name === name;
+
+        if (isSameSlurry) {
+          // Add volume to the last (most recent) stage with same type and name
+          const updatedStages = [...slurryStages];
+          updatedStages[lastStageIndex] = {
+            ...updatedStages[lastStageIndex],
+            volume: updatedStages[lastStageIndex].volume + volume
+          };
+          setSlurryStages(updatedStages);
+        } else {
+          // Create new stage (different slurry or non-consecutive)
+          const newStage = {
+            type,
+            name,
+            volume,
+            color: getSlurryColor(type)
+          };
+          setSlurryStages([...slurryStages, newStage]);
+        }
+
+        // Clear volume input but keep type and name
+        setSlurryInput({ ...slurryInput, volume: '' });
+      }
+    }, 1000 / frameRate);
+  };
+
+  // Clear all slurries
+  const handleClearSlurries = () => {
+    setSlurryStages([]);
+    setSlurryInput({ type: 'Spacer', name: '', volume: '' });
+  };
+
+  // Calculate positions for all stages
+  const slurryStagesWithPositions = calculateSlurryPositions(slurryStages);
+
   return (
     <div className="bg-gradient-to-r from-vida-gray-900 via-vida-gray-800 to-vida-gray-900 rounded-xl shadow-2xl p-6 border-2 border-vida-primary">
-      <div className="flex items-center justify-between mb-4">
+      <style>
+        {`
+          @keyframes slurryFill {
+            0% {
+              opacity: 0;
+              transform: translateY(10px);
+            }
+            100% {
+              opacity: 1;
+              transform: translateY(0);
+            }
+          }
+          @keyframes slurryGlow {
+            0%, 100% {
+              filter: drop-shadow(0 0 4px currentColor);
+            }
+            50% {
+              filter: drop-shadow(0 0 8px currentColor);
+            }
+          }
+        `}
+      </style>
+      {/* Header */}
+      <div className="flex items-center justify-between mb-6">
         <div className="flex items-center space-x-2">
           <Layers className="w-5 h-5 text-vida-primary" />
           <h3 className="text-lg font-bold text-white">Wellbore Schematic - Detailed Cross-Section</h3>
@@ -150,6 +361,147 @@ export default function WellboreSchematic({ results }) {
         </div>
       </div>
 
+      {/* Top Control Bar - Slurry Input and Stats */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
+        {/* Slurry Input Form - 2/3 width */}
+        <div className="lg:col-span-2 bg-gradient-to-br from-vida-primary to-vida-secondary rounded-lg p-4 border-2 border-vida-primary shadow-lg">
+          <h4 className="font-bold text-white mb-3 flex items-center">
+            <i className="pi pi-plus-circle mr-2"></i>
+            Add Slurry to Annulus
+          </h4>
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+            <div>
+              <label className="text-xs font-semibold text-white mb-1 block">
+                Slurry Type
+              </label>
+              <select
+                value={slurryInput.type}
+                onChange={(e) => setSlurryInput({ ...slurryInput, type: e.target.value })}
+                className="w-full px-3 py-2 text-sm rounded border-2 border-white border-opacity-30 bg-white bg-opacity-20 text-white focus:border-white focus:outline-none focus:ring-2 focus:ring-white focus:ring-opacity-50"
+                style={{
+                  backgroundColor: 'rgba(255, 255, 255, 0.2)',
+                  backgroundImage: `linear-gradient(45deg, transparent, ${getSlurryColor(slurryInput.type)}30)`
+                }}
+              >
+                <option value="Spacer" style={{backgroundColor: '#1e293b', color: 'white'}}>Spacer</option>
+                <option value="Cement" style={{backgroundColor: '#1e293b', color: 'white'}}>Cement</option>
+                <option value="Fluid Displacement" style={{backgroundColor: '#1e293b', color: 'white'}}>Fluid Displacement</option>
+                <option value="Mud" style={{backgroundColor: '#1e293b', color: 'white'}}>Mud</option>
+              </select>
+            </div>
+            <div>
+              <label className="text-xs font-semibold text-white mb-1 block">
+                Slurry Name
+              </label>
+              <input
+                type="text"
+                value={slurryInput.name}
+                onChange={(e) => setSlurryInput({ ...slurryInput, name: e.target.value })}
+                placeholder="e.g., Lead, Tail"
+                className="w-full px-3 py-2 text-sm rounded border-2 border-white border-opacity-30 bg-white bg-opacity-20 text-white placeholder-gray-300 focus:border-white focus:outline-none focus:ring-2 focus:ring-white focus:ring-opacity-50"
+              />
+            </div>
+            <div>
+              <label className="text-xs font-semibold text-white mb-1 block">
+                Volume (bbl)
+              </label>
+              <input
+                type="number"
+                step="0.1"
+                min="0"
+                value={slurryInput.volume}
+                onChange={(e) => setSlurryInput({ ...slurryInput, volume: e.target.value })}
+                placeholder="Volume"
+                className="w-full px-3 py-2 text-sm rounded border-2 border-white border-opacity-30 bg-white bg-opacity-20 text-white placeholder-gray-300 focus:border-white focus:outline-none focus:ring-2 focus:ring-white focus:ring-opacity-50"
+                onKeyPress={(e) => e.key === 'Enter' && handleAddSlurry()}
+              />
+            </div>
+            <div className="flex items-end gap-2">
+              <button
+                onClick={handleAddSlurry}
+                disabled={isAnimating}
+                className="flex-1 bg-white text-vida-primary font-bold py-2 px-4 rounded hover:bg-opacity-90 transition-all text-sm shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isAnimating ? (
+                  <>
+                    <i className="pi pi-spin pi-spinner mr-1"></i>
+                    Pumping...
+                  </>
+                ) : (
+                  <>
+                    <i className="pi pi-check mr-1"></i>
+                    Add
+                  </>
+                )}
+              </button>
+              <button
+                onClick={handleClearSlurries}
+                className="bg-red-500 text-white font-bold py-2 px-3 rounded hover:bg-red-600 transition-all text-sm shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
+                disabled={slurryStages.length === 0 || isAnimating}
+                title="Clear all slurries"
+              >
+                <i className="pi pi-trash"></i>
+              </button>
+            </div>
+          </div>
+
+          {/* Animation progress bar */}
+          {isAnimating && (
+            <div className="mt-3">
+              <div className="bg-white bg-opacity-20 rounded-full h-2 overflow-hidden">
+                <div
+                  className="h-full transition-all duration-100 rounded-full"
+                  style={{
+                    width: `${animationProgress}%`,
+                    backgroundColor: getSlurryColor(slurryInput.type)
+                  }}
+                />
+              </div>
+              <p className="text-xs text-white text-center mt-1">
+                {animationProgress <= 30 && 'Pumping down...'}
+                {animationProgress > 30 && animationProgress <= 50 && 'Turning at bottom...'}
+                {animationProgress > 50 && 'Rising in annulus...'}
+              </p>
+            </div>
+          )}
+        </div>
+
+        {/* Wellbore Stats - 1/3 width */}
+        <div className="bg-white bg-opacity-10 rounded-lg p-4 border border-white border-opacity-20 backdrop-blur-sm">
+          <h4 className="font-bold text-white mb-3 pb-2 border-b border-white border-opacity-20 flex items-center">
+            <i className="pi pi-chart-bar mr-2 text-vida-primary"></i>
+            Wellbore Stats
+          </h4>
+          <div className="space-y-2 text-sm">
+            <div className="flex justify-between items-center">
+              <span className="text-vida-gray-300">Total Depth:</span>
+              <span className="font-bold text-white text-lg">{formatNumber(maxDepth, 0)} <span className="text-vida-gray-400 text-xs">ft</span></span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="text-vida-gray-300">Segments:</span>
+              <span className="font-bold text-white">
+                {innerSegments.length + outerSegments.length} <span className="text-vida-gray-400">pcs</span>
+              </span>
+            </div>
+            <div className="flex justify-between items-center pt-2 border-t border-white border-opacity-20">
+              <span className="text-vida-gray-300">Total Volume:</span>
+              <span className="font-bold text-vida-primary text-lg">
+                {formatNumber(results.totalCirculatedVolume, 1)} <span className="text-vida-gray-400 text-xs">bbl</span>
+              </span>
+            </div>
+            {slurryStagesWithPositions.length > 0 && (
+              <div className="flex justify-between items-center pt-2 border-t border-white border-opacity-20">
+                <span className="text-vida-gray-300">Slurry Stages:</span>
+                <span className="font-bold text-white">
+                  {slurryStagesWithPositions.length} <span className="text-vida-gray-400">stages</span>
+                </span>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Main Content - Schematic + Legend */}
       <div className="flex flex-col lg:flex-row gap-6">
         {/* SVG Schematic */}
         <div className="flex-1 bg-white bg-opacity-10 rounded-lg p-4 overflow-x-auto border border-white border-opacity-20 backdrop-blur-sm">
@@ -223,6 +575,7 @@ export default function WellboreSchematic({ results }) {
                   key={segment.id}
                   onMouseEnter={() => setHoveredSegment(segment)}
                   onMouseLeave={() => setHoveredSegment(null)}
+                  onClick={(e) => handleElementClick(e, 'segment', segment)}
                   className="cursor-pointer transition-all"
                 >
                   {/* Left side with pattern */}
@@ -436,6 +789,316 @@ export default function WellboreSchematic({ results }) {
               );
             })}
 
+            {/* Animation: Slurry flowing from surface through inner string to annulus */}
+            {isAnimating && animationProgress > 0 && (
+              <g className="slurry-animation">
+                {(() => {
+                  const centerX = margin.left + plotWidth / 2;
+                  const surfaceY = margin.top;
+                  const totalDepth = maxDepth;
+                  const currentColor = getSlurryColor(slurryInput.type);
+
+                  // Animation phases:
+                  // 0-30%: Down the inner string
+                  // 30-50%: At bottom, turning
+                  // 50-100%: Up through annulus
+
+                  // Phase 1: Down inner string (0-30%)
+                  if (animationProgress <= 30) {
+                    const phaseProgress = animationProgress / 30;
+                    const currentDepth = totalDepth * phaseProgress;
+                    const currentY = depthScale(currentDepth);
+
+                    // Find which inner segment we're in
+                    const currentSegment = innerSegments.find(seg =>
+                      currentDepth >= seg.topDepth && currentDepth <= seg.bottomDepth
+                    ) || innerSegments[innerSegments.length - 1];
+
+                    const innerRadius = currentSegment ? diameterScale(currentSegment.innerDiameter) : 20;
+
+                    return (
+                      <g>
+                        {/* Flowing particles in inner string */}
+                        {[0, 1, 2, 3, 4].map(i => {
+                          const particleY = surfaceY + (currentY - surfaceY) * (1 - i * 0.15);
+                          if (particleY > currentY) return null;
+                          return (
+                            <g key={`particle-down-${i}`}>
+                              <circle
+                                cx={centerX}
+                                cy={particleY}
+                                r={innerRadius * 0.6}
+                                fill={currentColor}
+                                fillOpacity={0.8 - i * 0.15}
+                              />
+                              <circle
+                                cx={centerX}
+                                cy={particleY}
+                                r={innerRadius * 0.3}
+                                fill="white"
+                                fillOpacity={0.4}
+                              />
+                            </g>
+                          );
+                        })}
+                        {/* Arrow indicator at surface */}
+                        <g>
+                          <polygon
+                            points={`${centerX},${surfaceY - 10} ${centerX - 8},${surfaceY - 20} ${centerX + 8},${surfaceY - 20}`}
+                            fill={currentColor}
+                            opacity="0.9"
+                          />
+                          <text
+                            x={centerX}
+                            y={surfaceY - 25}
+                            textAnchor="middle"
+                            className="text-xs font-bold"
+                            fill={currentColor}
+                          >
+                            Pumping {slurryInput.name || slurryInput.type}
+                          </text>
+                        </g>
+                      </g>
+                    );
+                  }
+
+                  // Phase 2: At bottom, turning (30-50%)
+                  if (animationProgress <= 50) {
+                    const phaseProgress = (animationProgress - 30) / 20;
+                    const bottomY = depthScale(totalDepth);
+                    const lastInnerSegment = innerSegments[innerSegments.length - 1];
+                    const lastOuterSegment = outerSegments[outerSegments.length - 1];
+                    const innerRadius = lastInnerSegment ? diameterScale(lastInnerSegment.innerDiameter) : 20;
+                    const outerRadius = lastOuterSegment ? diameterScale(lastOuterSegment.outerDiameter) : 60;
+
+                    return (
+                      <g>
+                        {/* Turning indicator at bottom */}
+                        <circle
+                          cx={centerX}
+                          cy={bottomY}
+                          r={outerRadius * 0.8}
+                          fill={currentColor}
+                          fillOpacity={0.3 + phaseProgress * 0.3}
+                          stroke={currentColor}
+                          strokeWidth="3"
+                        />
+                        <path
+                          d={`M ${centerX - innerRadius},${bottomY - 10} Q ${centerX},${bottomY + 10} ${centerX + (outerRadius - innerRadius)},${bottomY - 10}`}
+                          stroke={currentColor}
+                          strokeWidth="4"
+                          fill="none"
+                          strokeDasharray="8 4"
+                          opacity={phaseProgress}
+                        />
+                        <text
+                          x={centerX}
+                          y={bottomY + 20}
+                          textAnchor="middle"
+                          className="text-xs font-bold"
+                          fill={currentColor}
+                        >
+                          Entering Annulus
+                        </text>
+                      </g>
+                    );
+                  }
+
+                  // Phase 3: Up through annulus (50-100%)
+                  const phaseProgress = (animationProgress - 50) / 50;
+                  const annulusHeight = totalDepth * phaseProgress;
+                  const annulusTopDepth = totalDepth - annulusHeight;
+                  const annulusTopY = depthScale(annulusTopDepth);
+                  const bottomY = depthScale(totalDepth);
+
+                  // Find relevant outer segments for the filled annulus
+                  const filledSegments = outerSegments.filter(seg =>
+                    seg.bottomDepth >= annulusTopDepth
+                  );
+
+                  return (
+                    <g>
+                      {/* Fill annulus from bottom up */}
+                      {filledSegments.map((segment, segIdx) => {
+                        const segTopY = Math.max(depthScale(segment.topDepth), annulusTopY);
+                        const segBottomY = Math.min(depthScale(segment.bottomDepth), bottomY);
+
+                        if (segBottomY <= segTopY) return null;
+
+                        const outerRadius = diameterScale(segment.outerDiameter);
+                        const innerRadius = diameterScale(segment.innerDiameter);
+
+                        return (
+                          <g key={`anim-seg-${segIdx}`}>
+                            <rect
+                              x={centerX - outerRadius}
+                              y={segTopY}
+                              width={outerRadius - innerRadius}
+                              height={segBottomY - segTopY}
+                              fill={currentColor}
+                              fillOpacity={0.7}
+                            />
+                            <rect
+                              x={centerX + innerRadius}
+                              y={segTopY}
+                              width={outerRadius - innerRadius}
+                              height={segBottomY - segTopY}
+                              fill={currentColor}
+                              fillOpacity={0.7}
+                            />
+                          </g>
+                        );
+                      })}
+
+                      {/* Rising indicator */}
+                      <line
+                        x1={margin.left}
+                        y1={annulusTopY}
+                        x2={margin.left + plotWidth}
+                        y2={annulusTopY}
+                        stroke={currentColor}
+                        strokeWidth="4"
+                        strokeDasharray="8 4"
+                        opacity="0.9"
+                      />
+                      <text
+                        x={margin.left + plotWidth + 10}
+                        y={annulusTopY + 4}
+                        className="text-sm font-bold"
+                        fill={currentColor}
+                      >
+                        Rising: {formatNumber(annulusTopDepth, 0)} ft
+                      </text>
+
+                      {/* Flowing particles in annulus */}
+                      {[0, 1, 2].map(i => {
+                        const particleDepth = totalDepth - annulusHeight * (0.8 - i * 0.2);
+                        const particleY = depthScale(particleDepth);
+
+                        const particleSegment = outerSegments.find(seg =>
+                          particleDepth >= seg.topDepth && particleDepth <= seg.bottomDepth
+                        );
+
+                        if (!particleSegment) return null;
+
+                        const outerRadius = diameterScale(particleSegment.outerDiameter);
+                        const innerRadius = diameterScale(particleSegment.innerDiameter);
+                        const annulusWidth = outerRadius - innerRadius;
+
+                        return (
+                          <g key={`particle-up-${i}`}>
+                            <circle
+                              cx={centerX + innerRadius + annulusWidth / 2}
+                              cy={particleY}
+                              r={annulusWidth * 0.4}
+                              fill="white"
+                              fillOpacity={0.6 - i * 0.15}
+                            />
+                          </g>
+                        );
+                      })}
+                    </g>
+                  );
+                })()}
+              </g>
+            )}
+
+            {/* Slurry overlay - rendered on top of outer segments */}
+            {slurryStagesWithPositions.map((stage, idx) => {
+              const topY = depthScale(stage.topDepth);
+              const bottomY = depthScale(stage.bottomDepth);
+              const centerX = margin.left + plotWidth / 2;
+              const isHovered = hoveredSlurryStage === idx;
+
+              // Find the relevant outer segments to determine width at each point
+              const stageSegments = outerSegments.filter(seg =>
+                seg.topDepth < stage.bottomDepth && seg.bottomDepth > stage.topDepth
+              );
+
+              return (
+                <g
+                  key={`slurry-${idx}`}
+                  onMouseEnter={() => setHoveredSlurryStage(idx)}
+                  onMouseLeave={() => setHoveredSlurryStage(null)}
+                  onClick={(e) => handleElementClick(e, 'slurry', { ...stage, stageIndex: idx })}
+                  className="cursor-pointer"
+                  style={{
+                    transition: 'all 0.5s ease-in-out',
+                    animation: 'slurryFill 1s ease-out',
+                    filter: isHovered ? `drop-shadow(0 0 8px ${stage.color})` : 'none'
+                  }}
+                >
+                  {/* Render slurry fill for each outer segment it spans */}
+                  {stageSegments.map((segment, segIdx) => {
+                    const segTopY = Math.max(depthScale(segment.topDepth), topY);
+                    const segBottomY = Math.min(depthScale(segment.bottomDepth), bottomY);
+
+                    if (segBottomY <= segTopY) return null;
+
+                    const outerRadius = diameterScale(segment.outerDiameter);
+                    const innerRadius = diameterScale(segment.innerDiameter);
+
+                    return (
+                      <g key={`slurry-seg-${idx}-${segIdx}`}>
+                        {/* Left side slurry fill - more opaque and prominent */}
+                        <rect
+                          x={centerX - outerRadius}
+                          y={segTopY}
+                          width={outerRadius - innerRadius}
+                          height={segBottomY - segTopY}
+                          fill={stage.color}
+                          fillOpacity={isHovered ? 0.95 : 0.85}
+                          stroke={isHovered ? '#FFD700' : 'white'}
+                          strokeWidth={isHovered ? '4' : '2'}
+                          strokeOpacity="1"
+                          style={{
+                            transition: 'all 0.3s ease'
+                          }}
+                        />
+                        {/* Right side slurry fill - more opaque and prominent */}
+                        <rect
+                          x={centerX + innerRadius}
+                          y={segTopY}
+                          width={outerRadius - innerRadius}
+                          height={segBottomY - segTopY}
+                          fill={stage.color}
+                          fillOpacity={isHovered ? 0.95 : 0.85}
+                          stroke={isHovered ? '#FFD700' : 'white'}
+                          strokeWidth={isHovered ? '4' : '2'}
+                          strokeOpacity="1"
+                          style={{
+                            transition: 'all 0.3s ease'
+                          }}
+                        />
+                        {/* Add diagonal stripes pattern for better visibility */}
+                        <defs>
+                          <pattern id={`slurry-pattern-${idx}`} patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(45)">
+                            <line x1="0" y1="0" x2="0" y2="8" stroke="white" strokeWidth="1.5" strokeOpacity="0.4" />
+                          </pattern>
+                        </defs>
+                        <rect
+                          x={centerX - outerRadius}
+                          y={segTopY}
+                          width={outerRadius - innerRadius}
+                          height={segBottomY - segTopY}
+                          fill={`url(#slurry-pattern-${idx})`}
+                        />
+                        <rect
+                          x={centerX + innerRadius}
+                          y={segTopY}
+                          width={outerRadius - innerRadius}
+                          height={segBottomY - segTopY}
+                          fill={`url(#slurry-pattern-${idx})`}
+                        />
+                      </g>
+                    );
+                  })}
+
+                  {/* No labels on schematic - all data shown in side panel */}
+                </g>
+              );
+            })}
+
             {/* Inner segments (pipe/casing) - HIGH CONTRAST OPPOSITE COLORS */}
             {innerSegments.map((segment) => {
               const topY = depthScale(segment.topDepth);
@@ -451,6 +1114,7 @@ export default function WellboreSchematic({ results }) {
                   key={segment.id}
                   onMouseEnter={() => setHoveredSegment(segment)}
                   onMouseLeave={() => setHoveredSegment(null)}
+                  onClick={(e) => handleElementClick(e, 'segment', segment)}
                   className="cursor-pointer transition-all"
                 >
                   {/* Pipe wall - left side with strong border */}
@@ -718,108 +1382,158 @@ export default function WellboreSchematic({ results }) {
             })}
 
             {/* Diameter dimension lines for key sections - shows perspective sizing */}
-            {innerSegments.filter((seg, idx) => idx % 2 === 0 && (depthScale(seg.bottomDepth) - depthScale(seg.topDepth)) > 50).slice(0, 2).map((segment) => {
-              const midY = (depthScale(segment.topDepth) + depthScale(segment.bottomDepth)) / 2;
-              const outerRadius = diameterScale(segment.outerDiameter);
-              const innerRadius = diameterScale(segment.innerDiameter);
+            {(() => {
+              // Smart selection: pick segments that are large enough and well-spaced
+              const minSegmentHeight = 50; // minimum visual height in pixels
+              const minSpacing = 80; // minimum spacing between dimension lines in pixels
               const centerX = margin.left + plotWidth / 2;
-              
-              return (
-                <g key={`dim-${segment.id}`}>
-                  {/* OD dimension line */}
-                  <line
-                    x1={centerX - outerRadius}
-                    y1={midY - 20}
-                    x2={centerX + outerRadius}
-                    y2={midY - 20}
-                    stroke="#DC2626"
-                    strokeWidth="2"
-                    markerStart="url(#arrowStartRed)"
-                    markerEnd="url(#arrowEndRed)"
-                  />
-                  <text
-                    x={centerX}
-                    y={midY - 24}
-                    textAnchor="middle"
-                    className="text-[10px] font-bold fill-red-600"
-                  >
-                    OD: {formatNumber(segment.outerDiameter, 2)}"
-                  </text>
-                  
-                  {/* ID dimension line */}
-                  <line
-                    x1={centerX - innerRadius}
-                    y1={midY + 20}
-                    x2={centerX + innerRadius}
-                    y2={midY + 20}
-                    stroke="#2563EB"
-                    strokeWidth="2"
-                    markerStart="url(#arrowStartBlue)"
-                    markerEnd="url(#arrowEndBlue)"
-                  />
-                  <text
-                    x={centerX}
-                    y={midY + 16}
-                    textAnchor="middle"
-                    className="text-[10px] font-bold fill-blue-600"
-                  >
-                    ID: {formatNumber(segment.innerDiameter, 2)}"
-                  </text>
-                </g>
+
+              // Select inner segments with spacing
+              const selectedInnerSegments = [];
+              let lastInnerY = -Infinity;
+
+              for (const segment of innerSegments) {
+                const topY = depthScale(segment.topDepth);
+                const bottomY = depthScale(segment.bottomDepth);
+                const midY = (topY + bottomY) / 2;
+                const height = bottomY - topY;
+
+                if (height > minSegmentHeight && (midY - lastInnerY) > minSpacing) {
+                  selectedInnerSegments.push(segment);
+                  lastInnerY = midY;
+                  if (selectedInnerSegments.length >= 2) break; // limit to 2
+                }
+              }
+
+              // Select outer segments with spacing (avoid inner segment positions)
+              const selectedOuterSegments = [];
+              let lastOuterY = -Infinity;
+              const usedYPositions = selectedInnerSegments.map(seg =>
+                (depthScale(seg.topDepth) + depthScale(seg.bottomDepth)) / 2
               );
-            })}
-            
-            {/* Outer geometry diameter indicators */}
-            {outerSegments.filter((seg, idx) => idx % 2 === 1 && (depthScale(seg.bottomDepth) - depthScale(seg.topDepth)) > 50).slice(0, 2).map((segment) => {
-              const midY = (depthScale(segment.topDepth) + depthScale(segment.bottomDepth)) / 2;
-              const outerRadius = diameterScale(segment.outerDiameter);
-              const innerRadius = diameterScale(segment.innerDiameter);
-              const centerX = margin.left + plotWidth / 2;
-              
+
+              for (const segment of outerSegments) {
+                const topY = depthScale(segment.topDepth);
+                const bottomY = depthScale(segment.bottomDepth);
+                const midY = (topY + bottomY) / 2;
+                const height = bottomY - topY;
+
+                // Check if this position conflicts with any inner segment dimension
+                const tooCloseToInner = usedYPositions.some(y => Math.abs(midY - y) < minSpacing);
+
+                if (height > minSegmentHeight && (midY - lastOuterY) > minSpacing && !tooCloseToInner) {
+                  selectedOuterSegments.push(segment);
+                  lastOuterY = midY;
+                  if (selectedOuterSegments.length >= 2) break; // limit to 2
+                }
+              }
+
               return (
-                <g key={`dim-outer-${segment.id}`}>
-                  {/* Hole/Casing ID dimension line */}
-                  <line
-                    x1={centerX - outerRadius}
-                    y1={midY - 20}
-                    x2={centerX + outerRadius}
-                    y2={midY - 20}
-                    stroke="#059669"
-                    strokeWidth="2"
-                    markerStart="url(#arrowStartGreen)"
-                    markerEnd="url(#arrowEndGreen)"
-                  />
-                  <text
-                    x={centerX}
-                    y={midY - 24}
-                    textAnchor="middle"
-                    className="text-[10px] font-bold fill-green-600"
-                  >
-                    Hole ID: {formatNumber(segment.outerDiameter, 2)}"
-                  </text>
-                  
-                  {/* Pipe OD dimension line */}
-                  <line
-                    x1={centerX - innerRadius}
-                    y1={midY + 20}
-                    x2={centerX + innerRadius}
-                    y2={midY + 20}
-                    stroke="#F59E0B"
-                    strokeWidth="2"
-                    markerStart="url(#arrowStartAmber)"
-                    markerEnd="url(#arrowEndAmber)"
-                  />
-                  <text
-                    x={centerX}
-                    y={midY + 16}
-                    textAnchor="middle"
-                    className="text-[10px] font-bold fill-amber-600"
-                  >
-                    Pipe OD: {formatNumber(segment.innerDiameter, 2)}"
-                  </text>
-                </g>
+                <>
+                  {/* Inner segment dimensions */}
+                  {selectedInnerSegments.map((segment) => {
+                    const midY = (depthScale(segment.topDepth) + depthScale(segment.bottomDepth)) / 2;
+                    const outerRadius = diameterScale(segment.outerDiameter);
+                    const innerRadius = diameterScale(segment.innerDiameter);
+
+                    return (
+                      <g key={`dim-${segment.id}`}>
+                        {/* OD dimension line */}
+                        <line
+                          x1={centerX - outerRadius}
+                          y1={midY - 20}
+                          x2={centerX + outerRadius}
+                          y2={midY - 20}
+                          stroke="#DC2626"
+                          strokeWidth="2"
+                          markerStart="url(#arrowStartRed)"
+                          markerEnd="url(#arrowEndRed)"
+                        />
+                        <text
+                          x={centerX}
+                          y={midY - 24}
+                          textAnchor="middle"
+                          className="text-[10px] font-bold fill-red-600"
+                        >
+                          OD: {formatNumber(segment.outerDiameter, 2)}"
+                        </text>
+
+                        {/* ID dimension line */}
+                        <line
+                          x1={centerX - innerRadius}
+                          y1={midY + 20}
+                          x2={centerX + innerRadius}
+                          y2={midY + 20}
+                          stroke="#2563EB"
+                          strokeWidth="2"
+                          markerStart="url(#arrowStartBlue)"
+                          markerEnd="url(#arrowEndBlue)"
+                        />
+                        <text
+                          x={centerX}
+                          y={midY + 16}
+                          textAnchor="middle"
+                          className="text-[10px] font-bold fill-blue-600"
+                        >
+                          ID: {formatNumber(segment.innerDiameter, 2)}"
+                        </text>
+                      </g>
+                    );
+                  })}
+
+                  {/* Outer segment dimensions */}
+                  {selectedOuterSegments.map((segment) => {
+                    const midY = (depthScale(segment.topDepth) + depthScale(segment.bottomDepth)) / 2;
+                    const outerRadius = diameterScale(segment.outerDiameter);
+                    const innerRadius = diameterScale(segment.innerDiameter);
+
+                    return (
+                      <g key={`dim-outer-${segment.id}`}>
+                        {/* Hole/Casing ID dimension line */}
+                        <line
+                          x1={centerX - outerRadius}
+                          y1={midY - 20}
+                          x2={centerX + outerRadius}
+                          y2={midY - 20}
+                          stroke="#059669"
+                          strokeWidth="2"
+                          markerStart="url(#arrowStartGreen)"
+                          markerEnd="url(#arrowEndGreen)"
+                        />
+                        <text
+                          x={centerX}
+                          y={midY - 24}
+                          textAnchor="middle"
+                          className="text-[10px] font-bold fill-green-600"
+                        >
+                          Hole ID: {formatNumber(segment.outerDiameter, 2)}"
+                        </text>
+
+                        {/* Pipe OD dimension line */}
+                        <line
+                          x1={centerX - innerRadius}
+                          y1={midY + 20}
+                          x2={centerX + innerRadius}
+                          y2={midY + 20}
+                          stroke="#F59E0B"
+                          strokeWidth="2"
+                          markerStart="url(#arrowStartAmber)"
+                          markerEnd="url(#arrowEndAmber)"
+                        />
+                        <text
+                          x={centerX}
+                          y={midY + 16}
+                          textAnchor="middle"
+                          className="text-[10px] font-bold fill-amber-600"
+                        >
+                          Pipe OD: {formatNumber(segment.innerDiameter, 2)}"
+                        </text>
+                      </g>
+                    );
+                  })}
+                </>
               );
-            })}
+            })()}
             
             {/* Arrow markers for dimension lines - multiple colors */}
             <defs>
@@ -894,11 +1608,13 @@ export default function WellboreSchematic({ results }) {
                 TD: {formatNumber(maxDepth, 0)} ft
               </text>
             </g>
+
+            {/* TOF lines removed - all data shown in side panel */}
           </svg>
         </div>
 
-        {/* Legend and Info Panel */}
-        <div className="lg:w-64 space-y-4">
+        {/* Legend Panel - Right Side */}
+        <div className="lg:w-64">
           {/* Legend - Dark Theme */}
           <div className="bg-white bg-opacity-10 rounded-lg p-4 border border-white border-opacity-20 backdrop-blur-sm">
             <h4 className="font-bold text-white mb-3 flex items-center pb-2 border-b border-white border-opacity-20">
@@ -1013,6 +1729,26 @@ export default function WellboreSchematic({ results }) {
                   </div>
                 </div>
               </div>
+              <div className="border-b border-white border-opacity-20 pb-2">
+                <p className="text-xs font-semibold text-vida-primary mb-2">SLURRY VISUALIZATION</p>
+                <div className="space-y-1.5">
+                  <div className="flex items-center space-x-2">
+                    <svg width="20" height="20" viewBox="0 0 20 20">
+                      <defs>
+                        <pattern id="legend-slurry-pattern" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(45)">
+                          <line x1="0" y1="0" x2="0" y2="8" stroke="white" strokeWidth="1.5" strokeOpacity="0.4" />
+                        </pattern>
+                      </defs>
+                      <rect width="20" height="20" fill="#10B981" fillOpacity="0.85" stroke="white" strokeWidth="2" rx="2" />
+                      <rect width="20" height="20" fill="url(#legend-slurry-pattern)" />
+                    </svg>
+                    <span className="text-vida-gray-200 font-medium text-xs">Slurry in Annulus</span>
+                  </div>
+                  <div className="text-[10px] text-vida-gray-300 ml-6 italic">
+                    Hover over slurry or check side panel for details
+                  </div>
+                </div>
+              </div>
               <div>
                 <p className="text-xs font-semibold text-vida-primary mb-2">FLOW PATH</p>
                 <div className="flex items-center space-x-2">
@@ -1023,27 +1759,231 @@ export default function WellboreSchematic({ results }) {
             </div>
           </div>
 
-          {/* Hovered Segment Info - Enhanced */}
-          {hoveredSegment && (
-            <div 
-              className="rounded-lg p-4 border-2 shadow-lg"
+        </div>
+      </div>
+
+      {/* Slurry Stages Panel - Bottom (always visible when slurries exist) */}
+      {slurryStagesWithPositions.length > 0 && (
+        <div className="mt-6">
+          {/* Slurry Stages Panel */}
+          <div className="bg-white bg-opacity-10 rounded-lg p-4 border border-white border-opacity-20 backdrop-blur-sm">
+            <h4 className="font-bold text-white mb-3 pb-2 border-b border-white border-opacity-20 flex items-center justify-between">
+              <div className="flex items-center">
+                <i className="pi pi-list mr-2 text-vida-primary"></i>
+                Slurry Stages in Annulus
+              </div>
+              <span className="text-xs bg-vida-primary text-white px-2 py-1 rounded">
+                {slurryStagesWithPositions.length} stages
+              </span>
+            </h4>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-64 overflow-y-auto">
+              {slurryStagesWithPositions.map((stage, idx) => {
+                const isHovered = hoveredSlurryStage === idx;
+                return (
+                  <div
+                    key={`stage-info-${idx}`}
+                    onMouseEnter={() => setHoveredSlurryStage(idx)}
+                    onMouseLeave={() => setHoveredSlurryStage(null)}
+                    className="bg-white bg-opacity-10 rounded-lg p-3 border-2 transition-all cursor-pointer"
+                    style={{
+                      borderColor: isHovered ? '#FFD700' : stage.color,
+                      transform: isHovered ? 'scale(1.02)' : 'scale(1)',
+                      boxShadow: isHovered ? '0 4px 12px rgba(255, 215, 0, 0.3)' : 'none'
+                    }}
+                  >
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="flex items-center space-x-2">
+                        <div
+                          className="w-4 h-4 rounded border-2 border-white"
+                          style={{ backgroundColor: stage.color }}
+                        ></div>
+                        <span className="text-sm font-bold text-white">
+                          Stage {idx + 1}
+                        </span>
+                      </div>
+                      <div className="flex flex-col items-end">
+                        <span className="text-xs font-semibold text-vida-gray-300">
+                          {stage.type}
+                        </span>
+                        {stage.name && (
+                          <span className="text-[10px] font-medium text-vida-gray-400">
+                            {stage.name}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="space-y-1 text-xs">
+                      <div className="flex justify-between">
+                        <span className="text-vida-gray-300">Volume:</span>
+                        <span className="font-bold text-white">
+                          {formatNumber(stage.volume, 2)} bbl
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-vida-gray-300">Length:</span>
+                        <span className="font-bold text-vida-primary">
+                          {formatNumber(stage.length, 1)} ft
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-vida-gray-300">TOF:</span>
+                        <span className="font-bold text-vida-primary">
+                          {formatNumber(stage.topDepth, 1)} ft
+                        </span>
+                      </div>
+                      <div className="flex justify-between text-[10px] pt-1 border-t border-white border-opacity-20">
+                        <span className="text-vida-gray-400">Bottom:</span>
+                        <span className="text-vida-gray-200">
+                          {formatNumber(stage.bottomDepth, 1)} ft
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Backdrop and Floating Popup */}
+      {popupInfo && (
+        <>
+          {/* Backdrop - click to close popup */}
+          <div
+            className="fixed inset-0 z-40"
+            onClick={closePopup}
+          />
+
+          {/* Floating Popup - appears on click near cursor */}
+          <div
+            className="fixed z-50"
+            style={{
+              left: `${popupInfo.x + 10}px`,
+              top: `${popupInfo.y + 10}px`,
+              maxWidth: '400px',
+              maxHeight: '80vh',
+              overflow: 'auto'
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+          {/* Popup for Slurry Stage */}
+          {popupInfo.type === 'slurry' && (
+            <div
+              className="rounded-lg p-4 border-2 shadow-2xl bg-white relative"
               style={{
-                backgroundColor: hoveredSegment.type === 'inner' ? '#EFF6FF' : '#ECFDF5',
-                borderColor: hoveredSegment.color
+                borderColor: popupInfo.data.color
               }}
             >
-              <div className="flex items-center justify-between mb-3">
-                <h4 className="font-bold text-lg" style={{color: hoveredSegment.color}}>
-                  {hoveredSegment.component}
-                </h4>
-                <span 
+              {/* Close button */}
+              <button
+                onClick={closePopup}
+                className="absolute top-2 right-2 w-6 h-6 bg-white rounded-full flex items-center justify-center hover:bg-gray-100 transition-colors shadow-md"
+                style={{ color: popupInfo.data.color }}
+              >
+                <i className="pi pi-times text-xs font-bold"></i>
+              </button>
+
+              <div className="flex items-center justify-between mb-3 pr-8">
+                <div>
+                  <h4 className="font-bold text-lg" style={{color: popupInfo.data.color}}>
+                    {popupInfo.data.type}
+                  </h4>
+                  {popupInfo.data.name && (
+                    <p className="text-sm font-medium text-vida-gray-600 mt-1">
+                      {popupInfo.data.name}
+                    </p>
+                  )}
+                </div>
+                <span
                   className="text-xs font-semibold px-2 py-1 rounded"
                   style={{
-                    backgroundColor: hoveredSegment.color,
+                    backgroundColor: popupInfo.data.color,
                     color: 'white'
                   }}
                 >
-                  {hoveredSegment.type === 'inner' ? 'INNER' : 'OUTER'}
+                  STAGE {popupInfo.data.stageIndex + 1}
+                </span>
+              </div>
+              <div className="space-y-2 text-sm">
+                <div className="bg-white bg-opacity-60 rounded p-2">
+                  <div className="flex justify-between mb-1">
+                    <span className="text-vida-gray-600 font-medium">Volume:</span>
+                    <span className="font-bold text-vida-gray-900">
+                      {formatNumber(popupInfo.data.volume, 2)} bbl
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-vida-gray-600 font-medium">Length:</span>
+                    <span className="font-bold text-vida-primary">
+                      {formatNumber(popupInfo.data.length, 1)} ft
+                    </span>
+                  </div>
+                </div>
+
+                <div className="bg-white bg-opacity-60 rounded p-2">
+                  <div className="flex justify-between mb-1">
+                    <span className="text-vida-gray-600 font-medium">Top of Fluid:</span>
+                    <span className="font-bold text-vida-gray-900">
+                      {formatNumber(popupInfo.data.topDepth, 1)} ft
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-vida-gray-600 font-medium">Bottom Depth:</span>
+                    <span className="font-bold text-vida-gray-900">
+                      {formatNumber(popupInfo.data.bottomDepth, 1)} ft
+                    </span>
+                  </div>
+                </div>
+
+                <div
+                  className="rounded p-3 mt-2"
+                  style={{
+                    backgroundColor: popupInfo.data.color,
+                    color: 'white'
+                  }}
+                >
+                  <div className="text-center">
+                    <div className="text-xs font-semibold mb-1">SLURRY IN ANNULUS</div>
+                    <div className="text-lg font-bold">
+                      {formatNumber(popupInfo.data.topDepth, 1)} - {formatNumber(popupInfo.data.bottomDepth, 1)} ft
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Popup for Segment */}
+          {popupInfo.type === 'segment' && (
+            <div
+              className="rounded-lg p-4 border-2 shadow-2xl relative"
+              style={{
+                backgroundColor: popupInfo.data.type === 'inner' ? '#EFF6FF' : '#ECFDF5',
+                borderColor: popupInfo.data.color
+              }}
+            >
+              {/* Close button */}
+              <button
+                onClick={closePopup}
+                className="absolute top-2 right-2 w-6 h-6 bg-white rounded-full flex items-center justify-center hover:bg-gray-100 transition-colors shadow-md z-10"
+                style={{ color: popupInfo.data.color }}
+              >
+                <i className="pi pi-times text-xs font-bold"></i>
+              </button>
+
+              <div className="flex items-center justify-between mb-3 pr-8">
+                <h4 className="font-bold text-lg" style={{color: popupInfo.data.color}}>
+                  {popupInfo.data.component}
+                </h4>
+                <span
+                  className="text-xs font-semibold px-2 py-1 rounded"
+                  style={{
+                    backgroundColor: popupInfo.data.color,
+                    color: 'white'
+                  }}
+                >
+                  {popupInfo.data.type === 'inner' ? 'INNER' : 'OUTER'}
                 </span>
               </div>
               <div className="space-y-2 text-sm">
@@ -1051,177 +1991,147 @@ export default function WellboreSchematic({ results }) {
                   <div className="flex justify-between mb-1">
                     <span className="text-vida-gray-600 font-medium">Top Depth:</span>
                     <span className="font-bold text-vida-gray-900">
-                      {formatNumber(hoveredSegment.topDepth, 0)} ft
+                      {formatNumber(popupInfo.data.topDepth, 0)} ft
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-vida-gray-600 font-medium">Bottom Depth:</span>
                     <span className="font-bold text-vida-gray-900">
-                      {formatNumber(hoveredSegment.bottomDepth, 0)} ft
+                      {formatNumber(popupInfo.data.bottomDepth, 0)} ft
                     </span>
                   </div>
                   <div className="flex justify-between mt-1 pt-1 border-t border-vida-gray-300">
                     <span className="text-vida-gray-600 font-medium">Length:</span>
                     <span className="font-bold text-vida-primary">
-                      {formatNumber(hoveredSegment.length, 0)} ft
+                      {formatNumber(popupInfo.data.length, 0)} ft
                     </span>
                   </div>
                 </div>
-                
-                {hoveredSegment.type === 'inner' && (
-                  <>
-                    <div className="bg-white bg-opacity-60 rounded p-2">
-                      <div className="flex justify-between mb-1">
-                        <span className="text-vida-gray-600 font-medium">Inner Diameter:</span>
-                        <span className="font-bold text-vida-gray-900">
-                          {formatNumber(hoveredSegment.innerDiameter, 3)}"
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-vida-gray-600 font-medium">Outer Diameter:</span>
-                        <span className="font-bold text-vida-gray-900">
-                          {formatNumber(hoveredSegment.outerDiameter, 3)}"
-                        </span>
-                      </div>
-                      <div className="flex justify-between mt-1 pt-1 border-t border-vida-gray-300">
-                        <span className="text-vida-gray-600 font-medium">Wall Thickness:</span>
-                        <span className="font-bold" style={{color: hoveredSegment.color}}>
-                          {formatNumber((hoveredSegment.outerDiameter - hoveredSegment.innerDiameter) / 2, 3)}"
-                        </span>
-                      </div>
-                    </div>
-                    
-                    {/* Shoe Track Info */}
-                    {hoveredSegment.hasShoeTrack && (
-                      <div className="bg-amber-50 rounded p-2 border border-amber-400">
-                        <div className="flex items-center gap-2 mb-1">
-                          <i className="pi pi-info-circle text-amber-600"></i>
-                          <span className="text-xs font-bold text-amber-900">Shoe Track Present</span>
-                        </div>
-                        <div className="flex justify-between text-xs">
-                          <span className="text-amber-700 font-medium">Shoe Track Length:</span>
-                          <span className="font-bold text-amber-900">
-                            {formatNumber(hoveredSegment.shoeTrackLength, 1)} ft
-                          </span>
-                        </div>
-                        <div className="flex justify-between text-xs mt-1">
-                          <span className="text-amber-700 font-medium">Shoe Track Volume:</span>
-                          <span className="font-bold text-amber-900">
-                            {formatNumber(hoveredSegment.shoeTrackVolume, 2)} bbl
-                          </span>
-                        </div>
-                      </div>
-                    )}
-                  </>
-                )}
-                
-                {hoveredSegment.type === 'outer' && (
-                  <>
-                    {/* Inner Component Info - NEW */}
-                    {hoveredSegment.data?.innerComponent && (
-                      <div className="bg-blue-50 rounded p-2 border border-blue-400 mb-2">
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-medium text-blue-700">Inner String:</span>
-                          <span className="text-sm font-bold text-blue-900">
-                            {hoveredSegment.data.innerComponent}
-                          </span>
-                        </div>
-                      </div>
-                    )}
-                    
-                    <div className="bg-white bg-opacity-60 rounded p-2">
-                      <div className="flex justify-between mb-1">
-                        <span className="text-vida-gray-600 font-medium">Hole/Casing ID:</span>
-                        <span className="font-bold text-vida-gray-900">
-                          {formatNumber(hoveredSegment.outerDiameter, 3)}"
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-vida-gray-600 font-medium">Pipe OD:</span>
-                        <span className="font-bold text-vida-gray-900">
-                          {formatNumber(hoveredSegment.innerDiameter, 3)}"
-                        </span>
-                      </div>
-                      <div className="flex justify-between mt-1 pt-1 border-t border-vida-gray-300">
-                        <span className="text-vida-gray-600 font-medium">Annular Gap:</span>
-                        <span className="font-bold" style={{color: hoveredSegment.color}}>
-                          {formatNumber((hoveredSegment.outerDiameter - hoveredSegment.innerDiameter) / 2, 3)}"
-                        </span>
-                      </div>
-                    </div>
-                    
-                    {/* Rathole Info */}
-                    {hoveredSegment.hasRathole && (
-                      <div className="bg-yellow-50 rounded p-2 border border-yellow-700">
-                        <div className="flex items-center gap-2 mb-1">
-                          <i className="pi pi-info-circle text-yellow-800"></i>
-                          <span className="text-xs font-bold text-yellow-900">Rathole Present</span>
-                        </div>
-                        <div className="flex justify-between text-xs">
-                          <span className="text-yellow-800 font-medium">Rathole Length:</span>
-                          <span className="font-bold text-yellow-900">
-                            {formatNumber(hoveredSegment.ratholeLength, 1)} ft
-                          </span>
-                        </div>
-                        <div className="text-xs mt-1 text-yellow-800">
-                          <i className="pi pi-exclamation-triangle mr-1"></i>
-                          Not included in volume calculation
-                        </div>
-                      </div>
-                    )}
-                  </>
-                )}
-                
-                <div 
-                  className="rounded p-3 mt-2"
-                  style={{
-                    backgroundColor: hoveredSegment.color,
-                    color: 'white'
-                  }}
-                >
-                  <div className="flex justify-between items-center">
-                    <span className="font-semibold">Volume:</span>
-                    <span className="text-xl font-bold">
-                      {formatNumber(hoveredSegment.volume, 2)} bbl
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
 
-          {/* Summary Stats - Dark Theme */}
-          <div className="bg-white bg-opacity-10 rounded-lg p-4 border border-white border-opacity-20 backdrop-blur-sm">
-            <h4 className="font-bold text-white mb-3 pb-2 border-b border-white border-opacity-20">Wellbore Stats</h4>
-            <div className="space-y-2 text-sm">
-              <div className="flex justify-between">
-                <span className="text-vida-gray-300">Total Depth:</span>
-                <span className="font-bold text-white">{formatNumber(maxDepth, 0)} <span className="text-vida-gray-400">ft</span></span>
+                {popupInfo.data.type === 'inner' && (
+                    <>
+                      <div className="bg-white bg-opacity-60 rounded p-2">
+                        <div className="flex justify-between mb-1">
+                          <span className="text-vida-gray-600 font-medium">Inner Diameter:</span>
+                          <span className="font-bold text-vida-gray-900">
+                            {formatNumber(popupInfo.data.innerDiameter, 3)}"
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-vida-gray-600 font-medium">Outer Diameter:</span>
+                          <span className="font-bold text-vida-gray-900">
+                            {formatNumber(popupInfo.data.outerDiameter, 3)}"
+                          </span>
+                        </div>
+                        <div className="flex justify-between mt-1 pt-1 border-t border-vida-gray-300">
+                          <span className="text-vida-gray-600 font-medium">Wall Thickness:</span>
+                          <span className="font-bold" style={{color: popupInfo.data.color}}>
+                            {formatNumber((popupInfo.data.outerDiameter - popupInfo.data.innerDiameter) / 2, 3)}"
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Shoe Track Info */}
+                      {popupInfo.data.hasShoeTrack && (
+                        <div className="bg-amber-50 rounded p-2 border border-amber-400">
+                          <div className="flex items-center gap-2 mb-1">
+                            <i className="pi pi-info-circle text-amber-600"></i>
+                            <span className="text-xs font-bold text-amber-900">Shoe Track Present</span>
+                          </div>
+                          <div className="flex justify-between text-xs">
+                            <span className="text-amber-700 font-medium">Shoe Track Length:</span>
+                            <span className="font-bold text-amber-900">
+                              {formatNumber(popupInfo.data.shoeTrackLength, 1)} ft
+                            </span>
+                          </div>
+                          <div className="flex justify-between text-xs mt-1">
+                            <span className="text-amber-700 font-medium">Shoe Track Volume:</span>
+                            <span className="font-bold text-amber-900">
+                              {formatNumber(popupInfo.data.shoeTrackVolume, 2)} bbl
+                            </span>
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  )}
+
+                  {popupInfo.data.type === 'outer' && (
+                    <>
+                      {/* Inner Component Info */}
+                      {popupInfo.data.data?.innerComponent && (
+                        <div className="bg-blue-50 rounded p-2 border border-blue-400 mb-2">
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-medium text-blue-700">Inner String:</span>
+                            <span className="text-sm font-bold text-blue-900">
+                              {popupInfo.data.data.innerComponent}
+                            </span>
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="bg-white bg-opacity-60 rounded p-2">
+                        <div className="flex justify-between mb-1">
+                          <span className="text-vida-gray-600 font-medium">Hole/Casing ID:</span>
+                          <span className="font-bold text-vida-gray-900">
+                            {formatNumber(popupInfo.data.outerDiameter, 3)}"
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-vida-gray-600 font-medium">Pipe OD:</span>
+                          <span className="font-bold text-vida-gray-900">
+                            {formatNumber(popupInfo.data.innerDiameter, 3)}"
+                          </span>
+                        </div>
+                        <div className="flex justify-between mt-1 pt-1 border-t border-vida-gray-300">
+                          <span className="text-vida-gray-600 font-medium">Annular Gap:</span>
+                          <span className="font-bold" style={{color: popupInfo.data.color}}>
+                            {formatNumber((popupInfo.data.outerDiameter - popupInfo.data.innerDiameter) / 2, 3)}"
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Rathole Info */}
+                      {popupInfo.data.hasRathole && (
+                        <div className="bg-yellow-50 rounded p-2 border border-yellow-700">
+                          <div className="flex items-center gap-2 mb-1">
+                            <i className="pi pi-info-circle text-yellow-800"></i>
+                            <span className="text-xs font-bold text-yellow-900">Rathole Present</span>
+                          </div>
+                          <div className="flex justify-between text-xs">
+                            <span className="text-yellow-800 font-medium">Rathole Length:</span>
+                            <span className="font-bold text-yellow-900">
+                              {formatNumber(popupInfo.data.ratholeLength, 1)} ft
+                            </span>
+                          </div>
+                          <div className="text-xs mt-1 text-yellow-800">
+                            <i className="pi pi-exclamation-triangle mr-1"></i>
+                            Not included in volume calculation
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  )}
+
+                  <div
+                    className="rounded p-3 mt-2"
+                    style={{
+                      backgroundColor: popupInfo.data.color,
+                      color: 'white'
+                    }}
+                  >
+                    <div className="flex justify-between items-center">
+                      <span className="font-semibold">Volume:</span>
+                      <span className="text-xl font-bold">
+                        {formatNumber(popupInfo.data.volume, 2)} bbl
+                      </span>
+                    </div>
+                  </div>
+                </div>
               </div>
-              <div className="flex justify-between">
-                <span className="text-vida-gray-300">Segments:</span>
-                <span className="font-bold text-white">
-                  {innerSegments.length + outerSegments.length} <span className="text-vida-gray-400">pcs</span>
-                </span>
-              </div>
-              <div className="flex justify-between pt-2 border-t border-white border-opacity-20">
-                <span className="text-vida-gray-300">Total Volume:</span>
-                <span className="font-bold text-vida-primary">
-                  {formatNumber(results.totalCirculatedVolume, 1)} <span className="text-vida-gray-400">bbl</span>
-                </span>
-              </div>
-            </div>
+            )}
           </div>
-        </div>
-      </div>
-
-      {/* Instructions - Dark Theme */}
-      <div className="mt-4 p-3 bg-white bg-opacity-10 border border-white border-opacity-20 rounded-lg backdrop-blur-sm">
-        <p className="text-sm text-vida-gray-200">
-          <i className="pi pi-info-circle text-vida-primary mr-2"></i>
-          <strong className="text-white">Tip:</strong> Hover over segments in the schematic to see detailed information about each section.
-        </p>
-      </div>
+        </>
+      )}
     </div>
   );
 }

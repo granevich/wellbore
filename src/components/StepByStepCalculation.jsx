@@ -274,27 +274,149 @@ export default function StepByStepCalculation({ results }) {
 
       {/* Step Content */}
       <div className="min-h-[300px]">
-        {/* Intro Step */}
+        {/* Intro Step - Maximum Density */}
         {currentStepData.type === 'intro' && (
-          <div className="text-center py-4">
-            <div className="inline-flex items-center justify-center w-12 h-12 bg-vida-primary bg-opacity-20 rounded-full mb-3 border-2 border-vida-primary">
-              <CheckCircle className="w-6 h-6 text-vida-primary" />
-            </div>
-            <h4 className="text-xl font-bold text-white mb-2">{currentStepData.title}</h4>
-            <p className="text-sm text-vida-gray-300 mb-4">{currentStepData.description}</p>
-            <div className="bg-white bg-opacity-10 border-2 border-vida-primary rounded-lg p-3 max-w-md mx-auto backdrop-blur-sm">
-              <p className="text-xs text-vida-gray-300 mb-1 font-semibold uppercase tracking-wide">Formula:</p>
-              <p className="text-lg font-mono font-semibold text-vida-primary">{currentStepData.formula}</p>
-            </div>
-            <div className="grid grid-cols-2 gap-3 max-w-md mx-auto mt-4">
-              <div className="bg-white bg-opacity-10 rounded-lg p-3 backdrop-blur-sm border border-white border-opacity-20">
-                <p className="text-xs text-vida-gray-300 font-semibold uppercase tracking-wide">Inner Segments</p>
-                <p className="text-xl font-bold text-white">{currentStepData.data.innerCount}</p>
+          <div className="py-2 px-2.5">
+            {/* Compact Header */}
+            <div className="flex items-center justify-between mb-2 pb-1.5 border-b border-white/20">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 bg-gradient-to-br from-vida-primary to-red-700 rounded flex items-center justify-center">
+                  <i className="pi pi-calculator text-white text-sm"></i>
+                </div>
+                <div>
+                  <h4 className="text-sm font-bold text-white leading-tight">Wellbore Volume Calculation</h4>
+                  <p className="text-[9px] text-vida-gray-400 leading-tight">VIDA Cementing • Step-by-Step Analysis</p>
+                </div>
               </div>
-              <div className="bg-white bg-opacity-10 rounded-lg p-3 backdrop-blur-sm border border-white border-opacity-20">
-                <p className="text-xs text-vida-gray-300 font-semibold uppercase tracking-wide">Outer Segments</p>
-                <p className="text-xl font-bold text-white">{currentStepData.data.outerCount}</p>
+              <div className="bg-vida-primary/20 border border-vida-primary rounded px-2 py-1">
+                <p className="text-[10px] font-mono font-bold text-vida-primary leading-tight">{currentStepData.formula}</p>
               </div>
+            </div>
+
+            {/* Dense Data Grid */}
+            <div className="grid grid-cols-4 gap-1.5 mb-2">
+              {/* Inner Segments */}
+              <div className="bg-gradient-to-br from-blue-900/30 to-blue-950/30 rounded p-1.5 border border-blue-500/50">
+                <div className="flex items-center gap-1 mb-1">
+                  <div className="w-5 h-5 bg-blue-500 rounded-sm flex items-center justify-center flex-shrink-0">
+                    <i className="pi pi-circle text-white text-[8px]"></i>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[10px] font-bold text-white leading-tight truncate">Inner</p>
+                    <p className="text-[8px] text-blue-400 leading-tight">Pipe</p>
+                  </div>
+                </div>
+                <div className="bg-white/5 rounded px-1.5 py-1 mb-1">
+                  <p className="text-lg font-bold text-white text-center leading-tight">{currentStepData.data.innerCount}</p>
+                  <p className="text-[8px] text-vida-gray-400 text-center leading-tight uppercase">Segments</p>
+                </div>
+                <p className="text-[8px] font-mono text-blue-400 text-center leading-tight">ID²/1029.4</p>
+              </div>
+
+              {/* Outer Segments */}
+              <div className="bg-gradient-to-br from-green-900/30 to-green-950/30 rounded p-1.5 border border-green-500/50">
+                <div className="flex items-center gap-1 mb-1">
+                  <div className="w-5 h-5 bg-green-500 rounded-sm flex items-center justify-center flex-shrink-0">
+                    <i className="pi pi-circle-off text-white text-[8px]"></i>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[10px] font-bold text-white leading-tight truncate">Outer</p>
+                    <p className="text-[8px] text-green-400 leading-tight">Annular</p>
+                  </div>
+                </div>
+                <div className="bg-white/5 rounded px-1.5 py-1 mb-1">
+                  <p className="text-lg font-bold text-white text-center leading-tight">{currentStepData.data.outerCount}</p>
+                  <p className="text-[8px] text-vida-gray-400 text-center leading-tight uppercase">Segments</p>
+                </div>
+                <p className="text-[8px] font-mono text-green-400 text-center leading-tight">(OD²-ID²)/1029.4</p>
+              </div>
+
+              {/* Total */}
+              <div className="bg-gradient-to-br from-vida-primary/20 to-red-900/20 rounded p-1.5 border border-vida-primary/50">
+                <div className="flex items-center gap-1 mb-1">
+                  <div className="w-5 h-5 bg-vida-primary rounded-sm flex items-center justify-center flex-shrink-0">
+                    <i className="pi pi-sitemap text-white text-[8px]"></i>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[10px] font-bold text-white leading-tight truncate">Total</p>
+                    <p className="text-[8px] text-vida-primary leading-tight">Combined</p>
+                  </div>
+                </div>
+                <div className="bg-white/5 rounded px-1.5 py-1 mb-1">
+                  <p className="text-lg font-bold text-white text-center leading-tight">
+                    {currentStepData.data.innerCount + currentStepData.data.outerCount}
+                  </p>
+                  <p className="text-[8px] text-vida-gray-400 text-center leading-tight uppercase">Segments</p>
+                </div>
+                <p className="text-[8px] font-mono text-vida-primary text-center leading-tight">{currentStepData.data.innerCount}+{currentStepData.data.outerCount}</p>
+              </div>
+
+              {/* Calculation Steps Preview */}
+              <div className="bg-gradient-to-br from-purple-900/30 to-purple-950/30 rounded p-1.5 border border-purple-500/50">
+                <div className="flex items-center gap-1 mb-1">
+                  <div className="w-5 h-5 bg-purple-500 rounded-sm flex items-center justify-center flex-shrink-0">
+                    <i className="pi pi-list text-white text-[8px]"></i>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[10px] font-bold text-white leading-tight truncate">Steps</p>
+                    <p className="text-[8px] text-purple-400 leading-tight">Analysis</p>
+                  </div>
+                </div>
+                <div className="bg-white/5 rounded px-1.5 py-1 mb-1">
+                  <p className="text-lg font-bold text-white text-center leading-tight">
+                    {currentStepData.data.innerCount + currentStepData.data.outerCount + 2}
+                  </p>
+                  <p className="text-[8px] text-vida-gray-400 text-center leading-tight uppercase">Total Steps</p>
+                </div>
+                <p className="text-[8px] font-mono text-purple-400 text-center leading-tight">Intro+Calc+Sum</p>
+              </div>
+            </div>
+
+            {/* Compact Info Grid */}
+            <div className="grid grid-cols-4 gap-1.5 mb-2">
+              <div className="bg-white/5 rounded px-1.5 py-1 border border-white/10">
+                <p className="text-[8px] font-semibold text-vida-gray-400 uppercase leading-tight">Method</p>
+                <p className="text-[10px] text-white font-medium leading-tight">Segment analysis</p>
+              </div>
+              <div className="bg-white/5 rounded px-1.5 py-1 border border-white/10">
+                <p className="text-[8px] font-semibold text-vida-gray-400 uppercase leading-tight">Unit</p>
+                <p className="text-[10px] text-white font-medium leading-tight">Barrels (bbl)</p>
+              </div>
+              <div className="bg-white/5 rounded px-1.5 py-1 border border-white/10">
+                <p className="text-[8px] font-semibold text-vida-gray-400 uppercase leading-tight">Source</p>
+                <p className="text-[10px] text-white font-medium leading-tight">VIDA Database</p>
+              </div>
+              <div className="bg-white/5 rounded px-1.5 py-1 border border-white/10">
+                <p className="text-[8px] font-semibold text-vida-gray-400 uppercase leading-tight">Mode</p>
+                <p className="text-[10px] text-white font-medium leading-tight">Interactive</p>
+              </div>
+            </div>
+
+            {/* Key Formulas Reference */}
+            <div className="bg-gradient-to-r from-vida-gray-800/50 to-vida-gray-900/50 rounded p-1.5 mb-2 border border-white/10">
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <p className="text-[8px] font-semibold text-blue-400 uppercase mb-0.5 leading-tight">Inner Formulas:</p>
+                  <p className="text-[9px] font-mono text-white leading-tight">• Capacity = ID² / 1029.4</p>
+                  <p className="text-[9px] font-mono text-white leading-tight">• Volume = Capacity × Length</p>
+                  <p className="text-[9px] font-mono text-white leading-tight">• + Shoe Track (if present)</p>
+                </div>
+                <div>
+                  <p className="text-[8px] font-semibold text-green-400 uppercase mb-0.5 leading-tight">Outer Formulas:</p>
+                  <p className="text-[9px] font-mono text-white leading-tight">• Capacity = (OD²-ID²) / 1029.4</p>
+                  <p className="text-[9px] font-mono text-white leading-tight">• × (1 + Excess%) for open hole</p>
+                  <p className="text-[9px] font-mono text-white leading-tight">• × (Length - Rathole)</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Compact Action */}
+            <div className="text-center">
+              <button className="inline-flex items-center gap-1.5 bg-vida-primary hover:bg-vida-primary/90 text-white px-3 py-1 rounded font-semibold text-[10px] transition-all shadow-md w-full justify-center">
+                <i className="pi pi-play text-[10px]"></i>
+                START DETAILED WALKTHROUGH ({currentStepData.data.innerCount + currentStepData.data.outerCount + 2} STEPS)
+                <i className="pi pi-arrow-right text-[10px]"></i>
+              </button>
             </div>
           </div>
         )}
