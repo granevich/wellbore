@@ -61,24 +61,6 @@ npm run dev
 
 Click "Choose File" and select a JSON file containing wellbore geometry segments. The file should have this structure:
 
-```json
-[
-  {
-    "JobCode": "H033539",
-    "JobName": "8-1/2'' Open Hole KOP",
-    "WellNumber": "BN3i1",
-    "GeometryType": "InnerGeometry",
-    "ComponentType": "Drill Pipe",
-    "TopMeasuredDepth": 0.0,
-    "BottomMeasuredDepth": 3011.0,
-    "InnerDiameter": 5.153,
-    "OuterDiameter": 5.875,
-    "Length": 3011.0,
-    ...
-  },
-  ...
-]
-```
 
 ### 2. View Results
 
