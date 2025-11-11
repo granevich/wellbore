@@ -10,12 +10,14 @@ import ResultsTable from './ResultsTable';
 import StepByStepCalculation from './StepByStepCalculation';
 import WellboreSchematic from './WellboreSchematic';
 import HelpDocumentation from './HelpDocumentation';
+import ManualDataEntry from './ManualDataEntry';
 
 export default function WellboreCalculator() {
   const [geometryData, setGeometryData] = useState(null);
   const [results, setResults] = useState(null);
   const [error, setError] = useState(null);
   const [showHelp, setShowHelp] = useState(false);
+  const [showManualEntry, setShowManualEntry] = useState(false);
   const [jobId, setJobId] = useState('BF5C8AE9-86FC-4BA6-9816-28F1F9BBC1C7');
   const fileInputRef = useRef(null);
 
@@ -79,7 +81,7 @@ export default function WellboreCalculator() {
 
   const handleExportResults = () => {
     if (!results) return;
-    
+
     const exportData = {
       jobInfo: results.jobInfo,
       summary: {
@@ -92,7 +94,7 @@ export default function WellboreCalculator() {
       innerCalculations: results.innerCalculations,
       outerCalculations: results.outerCalculations
     };
-    
+
     const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -102,41 +104,53 @@ export default function WellboreCalculator() {
     URL.revokeObjectURL(url);
   };
 
+  const handleManualDataSubmit = (manualData) => {
+    try {
+      setGeometryData(manualData);
+      setError(null);
+
+      // Calculate volumes
+      const calculationResults = calculateCirculatedVolume(manualData);
+      setResults(calculationResults);
+    } catch (err) {
+      setError(`Calculation error: ${err.message}`);
+      setGeometryData(null);
+      setResults(null);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-vida-gray-900 via-vida-gray-800 to-vida-gray-900">
       {/* Header - Dark Theme */}
-      <header className="bg-gradient-to-r from-vida-gray-900 via-vida-gray-800 to-vida-gray-900 shadow-2xl border-b-4 border-vida-primary">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <header className="bg-gradient-to-r from-vida-gray-900 via-vida-gray-800 to-vida-gray-900 shadow-lg border-b-2 border-vida-primary">
+        <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-6 py-3">
           <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-3">
-              <div className="bg-vida-primary bg-opacity-20 p-3 rounded-lg border-2 border-vida-primary">
-                <Calculator className="w-8 h-8 text-vida-primary" />
-              </div>
+            <div className="flex items-center space-x-2">
               <div>
-                <h1 className="text-2xl font-bold text-white">
+                <h1 className="text-lg font-bold text-white">
                   VIDA Wellbore Volume Calculator
                 </h1>
-                <p className="text-sm text-vida-gray-300 mt-1">
-                  <span className="text-vida-primary font-semibold">Halliburton</span> Cementing Operations • Volume Calculations
+                <p className="text-xs text-vida-gray-300">
+                  <span className="text-vida-primary font-semibold">Halliburton</span> Cementing Operations
                 </p>
               </div>
             </div>
-            
+
             <div className="flex items-center gap-2">
-              <Button 
-                label="Help" 
-                icon="pi pi-question-circle" 
+              <Button
+                label="Help"
+                icon="pi pi-question-circle"
                 onClick={() => setShowHelp(true)}
-                className="p-button-outlined p-button-secondary"
-                style={{borderColor: '#ED171F', color: '#ED171F'}}
+                className="p-button-outlined p-button-sm"
+                style={{borderColor: 'white', color: 'white'}}
               />
-              
+
               {results && (
-                <Button 
-                  label="Export Results" 
-                  icon="pi pi-download" 
+                <Button
+                  label="Export"
+                  icon="pi pi-download"
                   onClick={handleExportResults}
-                  className="p-button-success"
+                  className="p-button-success p-button-sm"
                 />
               )}
             </div>
@@ -145,28 +159,24 @@ export default function WellboreCalculator() {
       </header>
 
       {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <main className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-6 py-4">
         {/* Upload Section - Dark Theme */}
         {!geometryData && (
-          <div className="bg-gradient-to-br from-vida-gray-800 to-vida-gray-900 rounded-xl shadow-2xl p-8 border-2 border-vida-primary">
+          <div className="bg-gradient-to-br from-vida-gray-800 to-vida-gray-900 rounded-lg shadow-xl p-5 border border-vida-primary">
             <div className="flex flex-col items-center">
-              <div className="bg-vida-primary bg-opacity-20 p-6 rounded-full border-4 border-vida-primary mb-6">
-                <i className="pi pi-upload text-6xl text-vida-primary"></i>
-              </div>
-              <h2 className="text-2xl font-bold text-white mb-2">
+              <h2 className="text-lg font-bold text-white mb-2">
                 Upload Geometry Data
               </h2>
-              <p className="text-vida-gray-300 mb-6 text-center max-w-md">
+              <p className="text-sm text-vida-gray-300 mb-4 text-center max-w-md">
                 Upload a JSON or CSV file containing wellbore geometry segments
               </p>
-              
-              <div className="flex items-center justify-center gap-4 mb-6">
-                <Button 
-                  label="Choose File" 
-                  icon="pi pi-upload" 
+
+              <div className="flex items-center justify-center gap-3 mb-4">
+                <Button
+                  label="Choose File"
+                  icon="pi pi-upload"
                   onClick={() => fileInputRef.current?.click()}
-                  className="p-button-lg p-button-danger"
-                  style={{fontSize: '1.1rem', padding: '0.75rem 2rem'}}
+                  className="p-button-sm p-button-danger"
                 />
                 <input
                   ref={fileInputRef}
@@ -175,63 +185,70 @@ export default function WellboreCalculator() {
                   onChange={handleFileUpload}
                   className="hidden"
                 />
-                
-                <Button 
-                  label="View Documentation" 
-                  icon="pi pi-book" 
+
+                <Button
+                  label="Manual Entry"
+                  icon="pi pi-pencil"
+                  onClick={() => setShowManualEntry(true)}
+                  className="p-button-sm p-button-success"
+                />
+
+                <Button
+                  label="Documentation"
+                  icon="pi pi-book"
                   onClick={() => setShowHelp(true)}
-                  className="p-button-outlined p-button-lg"
-                  style={{borderColor: 'white', color: 'white', fontSize: '1.1rem', padding: '0.75rem 2rem'}}
+                  className="p-button-outlined p-button-sm"
+                  style={{borderColor: 'white', color: 'white'}}
                 />
               </div>
               
               {error && (
-                <div className="mt-4 w-full max-w-md">
-                  <Message severity="error" text={error} className="w-full" />
+                <div className="mt-3 w-full max-w-md">
+                  <Message severity="error" text={error} className="w-full text-sm" />
                 </div>
               )}
-              
+
               {/* What you'll get - Dark Theme */}
-              <div className="mt-8 text-left w-full max-w-4xl bg-white bg-opacity-10 rounded-lg p-6 backdrop-blur-sm border border-white border-opacity-20">
-                <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
-                  <i className="pi pi-sparkles text-vida-primary"></i>
+              <div className="mt-5 text-left w-full max-w-4xl bg-white bg-opacity-10 rounded-lg p-4 backdrop-blur-sm border border-white border-opacity-20">
+                <h3 className="text-sm font-bold text-white mb-3 flex items-center gap-2">
+                  <i className="pi pi-sparkles text-vida-primary text-sm"></i>
                   What you'll get:
                 </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
                   <div className="flex items-start gap-2 text-vida-gray-200">
-                    <i className="pi pi-check-circle text-vida-primary text-lg"></i>
+                    <i className="pi pi-check-circle text-vida-primary text-sm"></i>
                     <span>Complete volume calculations for inner and outer geometry</span>
                   </div>
                   <div className="flex items-start gap-2 text-vida-gray-200">
-                    <i className="pi pi-check-circle text-vida-primary text-lg"></i>
+                    <i className="pi pi-check-circle text-vida-primary text-sm"></i>
                     <span>Step-by-step calculation breakdown</span>
                   </div>
                   <div className="flex items-start gap-2 text-vida-gray-200">
-                    <i className="pi pi-check-circle text-vida-primary text-lg"></i>
+                    <i className="pi pi-check-circle text-vida-primary text-sm"></i>
                     <span>Interactive wellbore schematic</span>
                   </div>
                   <div className="flex items-start gap-2 text-vida-gray-200">
-                    <i className="pi pi-check-circle text-vida-primary text-lg"></i>
+                    <i className="pi pi-check-circle text-vida-primary text-sm"></i>
                     <span>Detailed results tables</span>
                   </div>
                 </div>
 
                 {/* SQL Data Extractor - Dark Theme */}
-                <Panel 
-                  header="Database Data Extractor" 
-                  toggleable 
+                <Panel
+                  header="Database Data Extractor"
+                  toggleable
                   collapsed
-                  className="mt-6"
-                  icons={<i className="pi pi-database text-vida-primary"></i>}
+                  className="mt-4"
+                  icons={<i className="pi pi-database text-vida-primary text-sm"></i>}
                   style={{backgroundColor: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)'}}
                 >
-                  <div className="text-sm text-vida-gray-200 mb-4">
-                    <p className="mb-3">Use this SQL script to extract wellbore geometry data from your VIDA database:</p>
+                  <div className="text-xs text-vida-gray-200 mb-3">
+                    <p className="mb-2">Use this SQL script to extract wellbore geometry data from your VIDA database:</p>
                     
                     {/* Job ID Input Field */}
-                    <div className="mb-4">
-                      <label htmlFor="jobIdInput" className="block text-sm font-semibold text-vida-gray-100 mb-2">
-                        <i className="pi pi-key text-vida-primary mr-2"></i>
+                    <div className="mb-3">
+                      <label htmlFor="jobIdInput" className="block text-xs font-semibold text-vida-gray-100 mb-1">
+                        <i className="pi pi-key text-vida-primary mr-1 text-xs"></i>
                         Job ID (GUID)
                       </label>
                       <div className="flex gap-2">
@@ -239,12 +256,13 @@ export default function WellboreCalculator() {
                           id="jobIdInput"
                           value={jobId}
                           onChange={(e) => setJobId(e.target.value)}
-                          placeholder="Enter Job ID (e.g., BF5C8AE9-86FC-4BA6-9816-28F1F9BBC1C7)"
-                          className="flex-1 p-inputtext-sm"
+                          placeholder="Enter Job ID"
+                          className="flex-1 p-inputtext-sm text-xs"
                           style={{
                             backgroundColor: 'rgba(255,255,255,0.1)',
                             border: '1px solid rgba(255,255,255,0.2)',
-                            color: '#fff'
+                            color: '#fff',
+                            padding: '0.4rem'
                           }}
                         />
                         <Button
@@ -252,17 +270,18 @@ export default function WellboreCalculator() {
                           tooltip="Reset to default"
                           tooltipOptions={{ position: 'top' }}
                           className="p-button-sm p-button-secondary"
+                          style={{padding: '0.4rem'}}
                           onClick={() => setJobId('BF5C8AE9-86FC-4BA6-9816-28F1F9BBC1C7')}
                         />
                       </div>
-                      <small className="text-vida-gray-400 mt-1 block">
-                        Enter your target Job ID. The SQL script below will automatically update.
+                      <small className="text-vida-gray-400 mt-1 block text-xs">
+                        SQL script below updates automatically
                       </small>
                     </div>
-                    
+
                     <div className="flex items-center gap-2 text-xs text-vida-gray-300 bg-vida-primary bg-opacity-20 p-2 rounded border border-vida-primary">
-                      <i className="pi pi-info-circle text-vida-primary"></i>
-                      <span>The Job ID in the SQL script will update automatically based on your input above</span>
+                      <i className="pi pi-info-circle text-vida-primary text-xs"></i>
+                      <span>SQL updates automatically with your Job ID</span>
                     </div>
                   </div>
                   <div className="relative">
@@ -451,58 +470,58 @@ ORDER BY Id, TopMeasuredDepth, GeometryType;`}
 
         {/* Results Section */}
         {results && (
-          <div className="space-y-4">
+          <div className="space-y-3">
             {/* Compact Job Info & Key Metrics */}
-            <div className="bg-gradient-to-r from-vida-gray-900 via-vida-gray-800 to-vida-gray-900 rounded-xl shadow-lg p-4 border-2 border-vida-primary">
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className="bg-gradient-to-r from-vida-gray-900 via-vida-gray-800 to-vida-gray-900 rounded-lg shadow-lg p-3 border border-vida-primary">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
                 {/* Left: Job Information */}
-                <div className="bg-white bg-opacity-10 rounded-lg p-3 backdrop-blur-sm">
-                  <div className="flex items-center gap-2 mb-3 pb-2 border-b border-white border-opacity-20">
-                    <i className="pi pi-briefcase text-vida-primary text-lg"></i>
-                    <h3 className="text-sm font-bold text-white uppercase tracking-wide">Job Information</h3>
+                <div className="bg-white bg-opacity-10 rounded-lg p-2 backdrop-blur-sm">
+                  <div className="flex items-center gap-2 mb-2 pb-1 border-b border-white border-opacity-20">
+                    <i className="pi pi-briefcase text-vida-primary text-sm"></i>
+                    <h3 className="text-xs font-bold text-white uppercase tracking-wide">Job Information</h3>
                   </div>
-                  <div className="grid grid-cols-3 gap-3">
+                  <div className="grid grid-cols-3 gap-2">
                     <div>
-                      <p className="text-[10px] text-vida-gray-300 uppercase tracking-wider mb-1">Job Code</p>
-                      <p className="text-sm font-bold text-white truncate" title={results.jobInfo.jobCode}>{results.jobInfo.jobCode}</p>
+                      <p className="text-[10px] text-vida-gray-300 uppercase tracking-wider mb-0.5">Job Code</p>
+                      <p className="text-xs font-bold text-white truncate" title={results.jobInfo.jobCode}>{results.jobInfo.jobCode}</p>
                     </div>
                     <div>
-                      <p className="text-[10px] text-vida-gray-300 uppercase tracking-wider mb-1">Job Name</p>
-                      <p className="text-sm font-bold text-white truncate" title={results.jobInfo.jobName}>{results.jobInfo.jobName}</p>
+                      <p className="text-[10px] text-vida-gray-300 uppercase tracking-wider mb-0.5">Job Name</p>
+                      <p className="text-xs font-bold text-white truncate" title={results.jobInfo.jobName}>{results.jobInfo.jobName}</p>
                     </div>
                     <div>
-                      <p className="text-[10px] text-vida-gray-300 uppercase tracking-wider mb-1">Well #</p>
-                      <p className="text-sm font-bold text-white truncate" title={results.jobInfo.wellNumber}>{results.jobInfo.wellNumber}</p>
+                      <p className="text-[10px] text-vida-gray-300 uppercase tracking-wider mb-0.5">Well #</p>
+                      <p className="text-xs font-bold text-white truncate" title={results.jobInfo.wellNumber}>{results.jobInfo.wellNumber}</p>
                     </div>
                   </div>
                 </div>
 
                 {/* Right: Quick Stats */}
-                <div className="bg-white bg-opacity-10 rounded-lg p-3 backdrop-blur-sm">
-                  <div className="flex items-center gap-2 mb-3 pb-2 border-b border-white border-opacity-20">
-                    <i className="pi pi-chart-bar text-vida-primary text-lg"></i>
-                    <h3 className="text-sm font-bold text-white uppercase tracking-wide">Quick Stats</h3>
+                <div className="bg-white bg-opacity-10 rounded-lg p-2 backdrop-blur-sm">
+                  <div className="flex items-center gap-2 mb-2 pb-1 border-b border-white border-opacity-20">
+                    <i className="pi pi-chart-bar text-vida-primary text-sm"></i>
+                    <h3 className="text-xs font-bold text-white uppercase tracking-wide">Quick Stats</h3>
                   </div>
-                  <div className="grid grid-cols-3 gap-3">
+                  <div className="grid grid-cols-3 gap-2">
                     <div>
-                      <p className="text-[10px] text-vida-gray-300 uppercase tracking-wider mb-1">Segments</p>
-                      <p className="text-sm font-bold text-white">
+                      <p className="text-[10px] text-vida-gray-300 uppercase tracking-wider mb-0.5">Segments</p>
+                      <p className="text-xs font-bold text-white">
                         {results.innerCalculations.length + results.outerCalculations.length}
-                        <span className="text-xs text-vida-gray-400 ml-1">total</span>
+                        <span className="text-[10px] text-vida-gray-400 ml-1">tot</span>
                       </p>
                     </div>
                     <div>
-                      <p className="text-[10px] text-vida-gray-300 uppercase tracking-wider mb-1">Max Depth</p>
-                      <p className="text-sm font-bold text-white">
+                      <p className="text-[10px] text-vida-gray-300 uppercase tracking-wider mb-0.5">Max Depth</p>
+                      <p className="text-xs font-bold text-white">
                         {formatNumber(Math.max(...results.innerCalculations.map(c => c.bottomDepth)), 0)}
-                        <span className="text-xs text-vida-gray-400 ml-1">ft</span>
+                        <span className="text-[10px] text-vida-gray-400 ml-1">ft</span>
                       </p>
                     </div>
                     <div>
-                      <p className="text-[10px] text-vida-gray-300 uppercase tracking-wider mb-1">Components</p>
-                      <p className="text-sm font-bold text-white">
+                      <p className="text-[10px] text-vida-gray-300 uppercase tracking-wider mb-0.5">Components</p>
+                      <p className="text-xs font-bold text-white">
                         {new Set([...results.innerCalculations.map(c => c.componentType), ...results.outerCalculations.map(c => c.componentType)]).size}
-                        <span className="text-xs text-vida-gray-400 ml-1">types</span>
+                        <span className="text-[10px] text-vida-gray-400 ml-1">types</span>
                       </p>
                     </div>
                   </div>
@@ -511,86 +530,86 @@ ORDER BY Id, TopMeasuredDepth, GeometryType;`}
             </div>
 
             {/* Volume Summary - Dark Theme */}
-            <div className="bg-gradient-to-r from-vida-gray-900 via-vida-gray-800 to-vida-gray-900 rounded-xl shadow-lg p-4 border-2 border-vida-primary">
-              <div className="flex items-center justify-between mb-4 pb-3 border-b border-white border-opacity-20">
+            <div className="bg-gradient-to-r from-vida-gray-900 via-vida-gray-800 to-vida-gray-900 rounded-lg shadow-lg p-3 border border-vida-primary">
+              <div className="flex items-center justify-between mb-3 pb-2 border-b border-white border-opacity-20">
                 <div className="flex items-center gap-2">
-                  <i className="pi pi-calculator text-vida-primary text-xl"></i>
-                  <h2 className="text-base font-bold text-white uppercase tracking-wide">Volume Summary</h2>
+                  <i className="pi pi-calculator text-vida-primary text-base"></i>
+                  <h2 className="text-sm font-bold text-white uppercase tracking-wide">Volume Summary</h2>
                 </div>
-                <div className="text-xs text-vida-gray-300 bg-white bg-opacity-10 px-3 py-1 rounded-full border border-white border-opacity-20">
-                  <i className="pi pi-clock mr-1 text-vida-primary"></i>
-                  Calculated: {new Date().toLocaleTimeString()}
+                <div className="text-xs text-vida-gray-300 bg-white bg-opacity-10 px-2 py-1 rounded-full border border-white border-opacity-20">
+                  <i className="pi pi-clock mr-1 text-vida-primary text-xs"></i>
+                  {new Date().toLocaleTimeString()}
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 {/* Inner Volume */}
-                <div className="bg-white bg-opacity-10 rounded-lg p-3 backdrop-blur-sm border border-white border-opacity-20">
-                  <div className="flex items-center justify-between mb-3 pb-2 border-b border-white border-opacity-20">
+                <div className="bg-white bg-opacity-10 rounded-lg p-2 backdrop-blur-sm border border-white border-opacity-20">
+                  <div className="flex items-center justify-between mb-2 pb-1 border-b border-white border-opacity-20">
                     <span className="text-[10px] font-bold text-blue-400 uppercase tracking-wider">Inner Volume</span>
-                    <i className="pi pi-arrow-down text-blue-400 text-lg"></i>
+                    <i className="pi pi-arrow-down text-blue-400 text-sm"></i>
                   </div>
-                  <div className="flex items-baseline gap-2 mb-2">
-                    <span className="text-3xl font-bold text-white">{formatNumber(results.totalInnerVolume, 1)}</span>
-                    <span className="text-base font-semibold text-blue-400">bbl</span>
+                  <div className="flex items-baseline gap-2 mb-1">
+                    <span className="text-2xl font-bold text-white">{formatNumber(results.totalInnerVolume, 1)}</span>
+                    <span className="text-sm font-semibold text-blue-400">bbl</span>
                   </div>
                   <div className="flex items-center justify-between text-[10px]">
-                    <span className="text-vida-gray-300 font-medium">{formatNumber(results.innerPercentage, 1)}% of total</span>
-                    <span className="bg-blue-500 bg-opacity-30 text-blue-300 px-2 py-1 rounded font-semibold border border-blue-400">{results.innerCalculations.length} segments</span>
+                    <span className="text-vida-gray-300 font-medium">{formatNumber(results.innerPercentage, 1)}%</span>
+                    <span className="bg-blue-500 bg-opacity-30 text-blue-300 px-2 py-0.5 rounded font-semibold border border-blue-400">{results.innerCalculations.length} seg</span>
                   </div>
                 </div>
 
                 {/* Outer Volume */}
-                <div className="bg-white bg-opacity-10 rounded-lg p-3 backdrop-blur-sm border border-white border-opacity-20">
-                  <div className="flex items-center justify-between mb-3 pb-2 border-b border-white border-opacity-20">
+                <div className="bg-white bg-opacity-10 rounded-lg p-2 backdrop-blur-sm border border-white border-opacity-20">
+                  <div className="flex items-center justify-between mb-2 pb-1 border-b border-white border-opacity-20">
                     <span className="text-[10px] font-bold text-green-400 uppercase tracking-wider">Outer Volume</span>
-                    <i className="pi pi-arrow-up text-green-400 text-lg"></i>
+                    <i className="pi pi-arrow-up text-green-400 text-sm"></i>
                   </div>
-                  <div className="flex items-baseline gap-2 mb-2">
-                    <span className="text-3xl font-bold text-white">{formatNumber(results.totalOuterVolume, 1)}</span>
-                    <span className="text-base font-semibold text-green-400">bbl</span>
+                  <div className="flex items-baseline gap-2 mb-1">
+                    <span className="text-2xl font-bold text-white">{formatNumber(results.totalOuterVolume, 1)}</span>
+                    <span className="text-sm font-semibold text-green-400">bbl</span>
                   </div>
                   <div className="flex items-center justify-between text-[10px]">
-                    <span className="text-vida-gray-300 font-medium">{formatNumber(results.outerPercentage, 1)}% of total</span>
-                    <span className="bg-green-500 bg-opacity-30 text-green-300 px-2 py-1 rounded font-semibold border border-green-400">{results.outerCalculations.length} segments</span>
+                    <span className="text-vida-gray-300 font-medium">{formatNumber(results.outerPercentage, 1)}%</span>
+                    <span className="bg-green-500 bg-opacity-30 text-green-300 px-2 py-0.5 rounded font-semibold border border-green-400">{results.outerCalculations.length} seg</span>
                   </div>
                 </div>
 
                 {/* Total Circulated Volume */}
-                <div className="bg-white bg-opacity-10 rounded-lg p-3 backdrop-blur-sm border border-white border-opacity-20">
-                  <div className="flex items-center justify-between mb-3 pb-2 border-b border-white border-opacity-20">
+                <div className="bg-white bg-opacity-10 rounded-lg p-2 backdrop-blur-sm border border-white border-opacity-20">
+                  <div className="flex items-center justify-between mb-2 pb-1 border-b border-white border-opacity-20">
                     <span className="text-[10px] font-bold text-vida-primary uppercase tracking-wider">Total Circulated</span>
-                    <i className="pi pi-sync text-vida-primary text-lg"></i>
+                    <i className="pi pi-sync text-vida-primary text-sm"></i>
                   </div>
-                  <div className="flex items-baseline gap-2 mb-2">
-                    <span className="text-3xl font-bold text-white">{formatNumber(results.totalCirculatedVolume, 1)}</span>
-                    <span className="text-base font-semibold text-vida-primary">bbl</span>
+                  <div className="flex items-baseline gap-2 mb-1">
+                    <span className="text-2xl font-bold text-white">{formatNumber(results.totalCirculatedVolume, 1)}</span>
+                    <span className="text-sm font-semibold text-vida-primary">bbl</span>
                   </div>
                   <div className="flex items-center justify-between text-[10px]">
                     <span className="text-vida-gray-300 font-medium">Inner + Outer</span>
-                    <span className="bg-vida-primary bg-opacity-30 text-red-300 px-2 py-1 rounded font-semibold border border-vida-primary">100%</span>
+                    <span className="bg-vida-primary bg-opacity-30 text-red-300 px-2 py-0.5 rounded font-semibold border border-vida-primary">100%</span>
                   </div>
                 </div>
               </div>
 
               {/* Additional Metrics Bar */}
-              <div className="mt-4 pt-4 border-t border-white border-opacity-20">
-                <div className="grid grid-cols-4 gap-3 text-center">
+              <div className="mt-3 pt-3 border-t border-white border-opacity-20">
+                <div className="grid grid-cols-4 gap-2 text-center">
                   <div>
-                    <p className="text-[10px] text-vida-gray-400 uppercase tracking-wider mb-1">Avg Inner Vol</p>
-                    <p className="text-sm font-bold text-white">{formatNumber(results.totalInnerVolume / results.innerCalculations.length, 1)} <span className="text-xs text-vida-gray-400">bbl</span></p>
+                    <p className="text-[10px] text-vida-gray-400 uppercase tracking-wider mb-0.5">Avg Inner</p>
+                    <p className="text-xs font-bold text-white">{formatNumber(results.totalInnerVolume / results.innerCalculations.length, 1)} <span className="text-[10px] text-vida-gray-400">bbl</span></p>
                   </div>
                   <div>
-                    <p className="text-[10px] text-vida-gray-400 uppercase tracking-wider mb-1">Avg Outer Vol</p>
-                    <p className="text-sm font-bold text-white">{formatNumber(results.totalOuterVolume / results.outerCalculations.length, 1)} <span className="text-xs text-vida-gray-400">bbl</span></p>
+                    <p className="text-[10px] text-vida-gray-400 uppercase tracking-wider mb-0.5">Avg Outer</p>
+                    <p className="text-xs font-bold text-white">{formatNumber(results.totalOuterVolume / results.outerCalculations.length, 1)} <span className="text-[10px] text-vida-gray-400">bbl</span></p>
                   </div>
                   <div>
-                    <p className="text-[10px] text-vida-gray-400 uppercase tracking-wider mb-1">Inner/Outer Ratio</p>
-                    <p className="text-sm font-bold text-white">{formatNumber(results.totalInnerVolume / results.totalOuterVolume, 2)} <span className="text-xs text-vida-gray-400">:1</span></p>
+                    <p className="text-[10px] text-vida-gray-400 uppercase tracking-wider mb-0.5">Ratio</p>
+                    <p className="text-xs font-bold text-white">{formatNumber(results.totalInnerVolume / results.totalOuterVolume, 2)} <span className="text-[10px] text-vida-gray-400">:1</span></p>
                   </div>
                   <div>
-                    <p className="text-[10px] text-vida-gray-400 uppercase tracking-wider mb-1">Total Segments</p>
-                    <p className="text-sm font-bold text-white">{results.innerCalculations.length + results.outerCalculations.length} <span className="text-xs text-vida-gray-400">pcs</span></p>
+                    <p className="text-[10px] text-vida-gray-400 uppercase tracking-wider mb-0.5">Segments</p>
+                    <p className="text-xs font-bold text-white">{results.innerCalculations.length + results.outerCalculations.length} <span className="text-[10px] text-vida-gray-400">pcs</span></p>
                   </div>
                 </div>
               </div>
@@ -607,15 +626,15 @@ ORDER BY Id, TopMeasuredDepth, GeometryType;`}
 
             {/* Reset Button */}
             <div className="flex justify-center">
-              <Button 
-                label="Upload New File" 
-                icon="pi pi-refresh" 
+              <Button
+                label="Upload New File"
+                icon="pi pi-refresh"
                 onClick={() => {
                   setGeometryData(null);
                   setResults(null);
                   setError(null);
                 }}
-                className="p-button-secondary p-button-lg"
+                className="p-button-secondary p-button-sm"
               />
             </div>
           </div>
@@ -623,14 +642,11 @@ ORDER BY Id, TopMeasuredDepth, GeometryType;`}
       </main>
 
       {/* Footer - Dark Theme */}
-      <footer className="mt-12 py-6 border-t-4 border-vida-primary bg-gradient-to-r from-vida-gray-900 via-vida-gray-800 to-vida-gray-900 shadow-2xl">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <footer className="mt-6 py-3 border-t-2 border-vida-primary bg-gradient-to-r from-vida-gray-900 via-vida-gray-800 to-vida-gray-900">
+        <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-6">
           <div className="flex items-center justify-center gap-2">
-            <div className="bg-vida-primary bg-opacity-20 p-2 rounded border border-vida-primary">
-              <Calculator className="w-5 h-5 text-vida-primary" />
-            </div>
-            <p className="text-center text-sm text-vida-gray-300">
-              <span className="font-bold text-vida-primary">Halliburton VIDA</span> Wellbore Volume Calculator • Cementing Operations • {new Date().getFullYear()}
+            <p className="text-center text-xs text-vida-gray-300">
+              <span className="font-bold text-vida-primary">Halliburton VIDA</span> Wellbore Volume Calculator • {new Date().getFullYear()}
             </p>
           </div>
         </div>
@@ -638,6 +654,13 @@ ORDER BY Id, TopMeasuredDepth, GeometryType;`}
 
       {/* Help Documentation Modal */}
       <HelpDocumentation isOpen={showHelp} onClose={() => setShowHelp(false)} />
+
+      {/* Manual Data Entry Modal */}
+      <ManualDataEntry
+        visible={showManualEntry}
+        onHide={() => setShowManualEntry(false)}
+        onDataSubmit={handleManualDataSubmit}
+      />
     </div>
   );
 }
